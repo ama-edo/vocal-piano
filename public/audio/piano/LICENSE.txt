@@ -1,0 +1,9 @@
+Salamander Grand Piano Samples
+==============================
+
+Author: Alexander Holm
+Source: Salamander Grand Piano (redistributed as MP3 by the Tone.js project: https://tonejs.github.io/audio/salamander/)
+License: Creative Commons Attribution 3.0 Unported (CC BY 3.0)
+License URL: https://creativecommons.org/licenses/by/3.0/
+
+Files in this directory (30 MP3 files, A0 to C8 every minor third) are stored locally so runtime audio playback has no dependency on external URLs.

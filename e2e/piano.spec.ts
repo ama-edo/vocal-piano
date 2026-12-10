@@ -1,0 +1,145 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/** Records every playNote call made on the real (Tone.js) audio engine. */
+async function instrumentAudio(page: Page) {
+  await page.evaluate(() => {
+    const handle = window.__VOCAL_PIANO__
+    if (!handle) throw new Error('Dev handle missing')
+    const engine = handle.audioEngine
+    const played: string[] = []
+    const original = engine.playNote.bind(engine)
+    engine.playNote = (note: string, velocity?: number) => {
+      const triggered = original(note, velocity)
+      if (triggered) played.push(note)
+      return triggered
+    }
+    ;(window as unknown as { __played: string[] }).__played = played
+  })
+}
+
+const played = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __played: string[] }).__played)
+const activeNotes = (page: Page) =>
+  page.evaluate(() => window.__VOCAL_PIANO__!.audioEngine.getActiveNotes().sort())
+
+async function enableSound(page: Page) {
+  await page.getByRole('button', { name: 'Enable sound' }).first().click()
+  await expect(page.getByTestId('audio-status').first()).toHaveAttribute('data-status', 'ready', {
+    timeout: 20_000,
+  })
+  await instrumentAudio(page)
+}
+
+const externalRequests: string[] = []
+
+test.beforeEach(async ({ page }) => {
+  externalRequests.length = 0
+  page.on('request', (request) => {
+    const url = new URL(request.url())
+    if (!['localhost', '127.0.0.1'].includes(url.hostname) && url.protocol.startsWith('http')) {
+      externalRequests.push(request.url())
+    }
+  })
+  await page.goto('/')
+})
+
+test('renders the piano and loads local samples', async ({ page }) => {
+  const sampleResponses: string[] = []
+  page.on('response', (response) => {
+    if (response.url().includes('/audio/piano/') && response.ok()) {
+      sampleResponses.push(response.url())
+    }
+  })
+
+  await expect(page.getByTestId('piano-keyboard').getByRole('button')).toHaveCount(37)
+  await expect(page.getByRole('button', { name: 'C4', exact: true })).toBeVisible()
+  await enableSound(page)
+
+  expect(sampleResponses.length).toBe(30)
+  expect(externalRequests).toEqual([])
+})
+
+test('mouse press plays a note with visual feedback and releases it', async ({ page }) => {
+  await enableSound(page)
+  const key = page.getByRole('button', { name: 'E4', exact: true })
+  const box = (await key.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height - 10)
+  await page.mouse.down()
+  await expect(key).toHaveAttribute('aria-pressed', 'true')
+  expect(await activeNotes(page)).toEqual(['E4'])
+
+  await page.mouse.up()
+  await expect(key).toHaveAttribute('aria-pressed', 'false')
+  expect(await activeNotes(page)).toEqual([])
+  expect(await played(page)).toEqual(['E4'])
+})
+
+test('computer keyboard: polyphony, no duplicates, blur releases', async ({ page }) => {
+  await enableSound(page)
+  await page.keyboard.down('a')
+  await page.keyboard.down('d')
+  await page.keyboard.down('g')
+  // Simulated OS auto-repeat must not retrigger.
+  await page.evaluate(() =>
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyA', repeat: true })),
+  )
+
+  expect(await activeNotes(page)).toEqual(['C4', 'E4', 'G4'])
+  expect(await played(page)).toEqual(['C4', 'E4', 'G4'])
+  await expect(page.getByRole('button', { name: 'C4', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+
+  await page.keyboard.up('d')
+  expect(await activeNotes(page)).toEqual(['C4', 'G4'])
+
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  expect(await activeNotes(page)).toEqual([])
+  await expect(page.locator('[data-active]')).toHaveCount(0)
+})
+
+test('touch: hold plays, lift releases, multi-touch chord', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Uses Chrome DevTools touch emulation')
+  await enableSound(page)
+  const session = await page.context().newCDPSession(page)
+  const center = async (note: string) => {
+    const box = (await page.getByRole('button', { name: note, exact: true }).boundingBox())!
+    return { x: box.x + box.width / 2, y: box.y + box.height - 12 }
+  }
+  const c4 = await center('C4')
+  const e4 = await center('E4')
+
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ ...c4, id: 1 }],
+  })
+  await expect(page.getByRole('button', { name: 'C4', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ ...c4, id: 1 }, { ...e4, id: 2 }],
+  })
+  await expect.poll(() => activeNotes(page)).toEqual(['C4', 'E4'])
+
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect.poll(() => activeNotes(page)).toEqual([])
+  expect(await played(page)).toEqual(['C4', 'E4'])
+})
+
+test('volume slider updates the audio engine', async ({ page }) => {
+  await enableSound(page)
+  await page.getByRole('slider', { name: /volume/i }).fill('30')
+  await expect.poll(() => page.evaluate(() => window.__VOCAL_PIANO__!.audioEngine.getVolume()))
+    .toBeCloseTo(0.3)
+})
+
+test('layout does not overflow the viewport', async ({ page }) => {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  )
+  expect(overflow).toBeLessThanOrEqual(0)
+  await expect(page.getByTestId('piano-keyboard')).toBeVisible()
+})
