@@ -207,7 +207,7 @@ describe('App (piano UI)', () => {
     expect(createdFakeSamplers).toHaveLength(1)
   })
 
-  it('settings toggle note labels, solfege and keyboard hints', () => {
+  it('display settings switch between Both, Note, Solfege, None and keyboard hints', () => {
     render(<App />)
     const d4 = getKey('D4')
     expect(d4).toHaveTextContent('D')
@@ -215,9 +215,23 @@ describe('App (piano UI)', () => {
     expect(d4).toHaveTextContent('S')
 
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
-    fireEvent.click(screen.getByLabelText('Show note names'))
-    fireEvent.click(screen.getByLabelText('Show solfege'))
     fireEvent.click(screen.getByLabelText('Show keyboard keys'))
+
+    // Both mode (without keyboard hint)
+    expect(d4).toHaveTextContent('ReD')
+
+    // Note-only mode
+    fireEvent.click(screen.getByRole('radio', { name: 'Note' }))
+    expect(d4).toHaveTextContent('D')
+    expect(d4).not.toHaveTextContent('Re')
+
+    // Solfege-only mode
+    fireEvent.click(screen.getByRole('radio', { name: 'Solfege' }))
+    expect(d4).toHaveTextContent('Re')
+    expect(d4).not.toHaveTextContent('D')
+
+    // Hidden / None mode
+    fireEvent.click(screen.getByRole('radio', { name: 'None' }))
     expect(d4).toHaveTextContent('')
   })
 })

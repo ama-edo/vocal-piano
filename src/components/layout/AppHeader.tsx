@@ -1,20 +1,14 @@
 import { Keyboard, Piano, Settings } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useKeyboardStore } from '../../stores/useKeyboardStore'
-import { useSettingsStore } from '../../stores/useSettingsStore'
 import { PianoStatus } from '../piano/PianoStatus'
+import { DisplaySettings } from '../settings/DisplaySettings'
 import { KeyboardMappingSettings } from '../settings/KeyboardMappingSettings'
 
 function SettingsMenu() {
   const [open, setOpen] = useState(false)
   const menuId = useId()
   const containerRef = useRef<HTMLDivElement>(null)
-  const showNoteLabels = useSettingsStore((state) => state.showNoteLabels)
-  const showSolfegeLabels = useSettingsStore((state) => state.showSolfegeLabels)
-  const showKeyboardHints = useSettingsStore((state) => state.showKeyboardHints)
-  const setShowNoteLabels = useSettingsStore((state) => state.setShowNoteLabels)
-  const setShowSolfegeLabels = useSettingsStore((state) => state.setShowSolfegeLabels)
-  const setShowKeyboardHints = useSettingsStore((state) => state.setShowKeyboardHints)
 
   useEffect(() => {
     if (!open) return
@@ -49,35 +43,9 @@ function SettingsMenu() {
           id={menuId}
           role="dialog"
           aria-label="Display settings"
-          className="absolute right-0 z-30 mt-2 w-56 space-y-3 rounded-xl bg-slate-800 p-4 text-sm text-slate-200 shadow-xl ring-1 ring-white/10"
+          className="absolute right-0 z-30 mt-2 w-72 rounded-xl bg-slate-800 p-4 text-sm text-slate-200 shadow-xl ring-1 ring-white/10"
         >
-          <label className="flex cursor-pointer items-center justify-between gap-3">
-            <span>Show note names</span>
-            <input
-              type="checkbox"
-              checked={showNoteLabels}
-              onChange={(event) => setShowNoteLabels(event.target.checked)}
-              className="size-4 accent-sky-400"
-            />
-          </label>
-          <label className="flex cursor-pointer items-center justify-between gap-3">
-            <span>Show solfege</span>
-            <input
-              type="checkbox"
-              checked={showSolfegeLabels}
-              onChange={(event) => setShowSolfegeLabels(event.target.checked)}
-              className="size-4 accent-sky-400"
-            />
-          </label>
-          <label className="flex cursor-pointer items-center justify-between gap-3">
-            <span>Show keyboard keys</span>
-            <input
-              type="checkbox"
-              checked={showKeyboardHints}
-              onChange={(event) => setShowKeyboardHints(event.target.checked)}
-              className="size-4 accent-sky-400"
-            />
-          </label>
+          <DisplaySettings />
         </div>
       )}
     </div>

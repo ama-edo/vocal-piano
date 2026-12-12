@@ -231,3 +231,22 @@ test('octave range controls update visible keys and keep audio accurate', async 
   expect(await activeNotes(page)).toEqual(['C4'])
   await page.keyboard.up('a')
 })
+
+test('display settings switch between Both, Note, Solfege and None label modes', async ({
+  page,
+}) => {
+  const d4 = page.getByRole('button', { name: 'D4', exact: true })
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByLabel('Show keyboard keys').uncheck()
+
+  await expect(d4).toHaveText('ReD')
+
+  await page.getByRole('radio', { name: 'Note' }).click()
+  await expect(d4).toHaveText('D')
+
+  await page.getByRole('radio', { name: 'Solfege' }).click()
+  await expect(d4).toHaveText('Re')
+
+  await page.getByRole('radio', { name: 'None' }).click()
+  await expect(d4).toHaveText('')
+})
