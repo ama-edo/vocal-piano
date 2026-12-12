@@ -1,8 +1,9 @@
 import { Pause, Play, Square } from 'lucide-react'
-import { useEffect, useId, useMemo } from 'react'
+import { useEffect, useId, useMemo, useRef } from 'react'
 import { getPianoKeyMusicInfo, resolveKey } from '../../engines/music/key'
+import { useMetronomeEngine } from '../../hooks/useMetronomeEngine'
 import { usePlaybackEngine } from '../../hooks/usePlaybackEngine'
-import { playbackEngine } from '../../runtime/pianoRuntime'
+import { metronomeEngine, playbackEngine } from '../../runtime/pianoRuntime'
 import { useSongStore } from '../../stores/useSongStore'
 import type { Song } from '../../types/song'
 import { VOICE_PART_LABELS } from '../../types/song'
@@ -21,18 +22,42 @@ const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5] as const
 export function SongPlaybackControls({ song }: SongPlaybackControlsProps) {
   const soloPartId = useSongStore((state) => state.soloPartId)
   const snapshot = usePlaybackEngine()
+  const metronome = useMetronomeEngine()
   const speedId = useId()
   const seekId = useId()
+  const lastSyncedBeatRef = useRef<number>(-1)
 
   // Keep PlaybackEngine synchronized with the active song & solo selection.
   useEffect(() => {
     playbackEngine.load(song, { soloPartId })
   }, [song, soloPartId])
 
+  // Sync metronome clicks in lockstep with PlaybackEngine when sync is enabled.
+  useEffect(() => {
+    if (snapshot.status !== 'playing' || !metronome.syncWithPlayback) {
+      lastSyncedBeatRef.current = -1
+      metronomeEngine.clearSyncedBeat()
+      return
+    }
+    const wholeBeat = Math.floor(snapshot.currentBeat)
+    if (wholeBeat !== lastSyncedBeatRef.current && snapshot.currentBeat < snapshot.totalBeats) {
+      lastSyncedBeatRef.current = wholeBeat
+      const beatInMeasure = (wholeBeat % song.timeSignature.beatsPerMeasure) + 1
+      metronomeEngine.triggerSyncedBeat(beatInMeasure, song.timeSignature)
+    }
+  }, [
+    snapshot.status,
+    snapshot.currentBeat,
+    snapshot.totalBeats,
+    metronome.syncWithPlayback,
+    song.timeSignature,
+  ])
+
   // Stop cleanly if the user closes the editor.
   useEffect(() => {
     return () => {
       playbackEngine.stop()
+      metronomeEngine.clearSyncedBeat()
     }
   }, [])
 
@@ -58,13 +83,24 @@ export function SongPlaybackControls({ song }: SongPlaybackControlsProps) {
   const hasPlayableNotes = snapshot.totalBeats > 0
   const currentMeasure = Math.floor(snapshot.currentBeat / song.timeSignature.beatsPerMeasure) + 1
 
-  const handlePlayPause = () => {
+  const handlePlayPause = async () => {
+    if (metronome.isCountingIn) {
+      metronomeEngine.stop()
+      return
+    }
     if (snapshot.status === 'playing') {
       playbackEngine.pause()
     } else if (snapshot.status === 'paused') {
-      void playbackEngine.resume()
+      await playbackEngine.resume()
     } else {
-      void playbackEngine.play()
+      if (metronome.countInEnabled) {
+        const completed = await metronomeEngine.runCountIn(
+          snapshot.effectiveBpm,
+          song.timeSignature,
+        )
+        if (!completed) return
+      }
+      await playbackEngine.play()
     }
   }
 
@@ -77,18 +113,22 @@ export function SongPlaybackControls({ song }: SongPlaybackControlsProps) {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={handlePlayPause}
+            onClick={() => void handlePlayPause()}
             disabled={!hasPlayableNotes}
             aria-label={
-              snapshot.status === 'playing'
-                ? 'Pause playback'
-                : snapshot.status === 'paused'
-                  ? 'Resume playback'
-                  : 'Play song'
+              metronome.isCountingIn
+                ? 'Cancel count-in'
+                : snapshot.status === 'playing'
+                  ? 'Pause playback'
+                  : snapshot.status === 'paused'
+                    ? 'Resume playback'
+                    : 'Play song'
             }
             className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {snapshot.status === 'playing' ? (
+            {metronome.isCountingIn ? (
+              <span>Count-in {metronome.currentBeat}…</span>
+            ) : snapshot.status === 'playing' ? (
               <>
                 <Pause className="size-3.5" aria-hidden />
                 <span>Pause</span>
@@ -103,8 +143,11 @@ export function SongPlaybackControls({ song }: SongPlaybackControlsProps) {
 
           <button
             type="button"
-            onClick={() => playbackEngine.stop()}
-            disabled={snapshot.status === 'stopped' && snapshot.currentBeat === 0}
+            onClick={() => {
+              metronomeEngine.stop()
+              playbackEngine.stop()
+            }}
+            disabled={snapshot.status === 'stopped' && snapshot.currentBeat === 0 && !metronome.isCountingIn}
             aria-label="Stop playback"
             className="inline-flex items-center gap-1 rounded-lg bg-slate-700 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-600 disabled:cursor-not-allowed disabled:opacity-40"
           >

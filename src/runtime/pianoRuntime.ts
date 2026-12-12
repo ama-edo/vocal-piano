@@ -1,5 +1,7 @@
 import { AudioEngine } from '../engines/audio/AudioEngine'
 import { createPianoSampler, startToneContext } from '../engines/audio/PianoSampler'
+import { createWebAudioMetronomePort } from '../engines/metronome/MetronomeAudio'
+import { MetronomeEngine } from '../engines/metronome/MetronomeEngine'
 import { PianoController } from '../engines/piano/PianoController'
 import { PlaybackEngine } from '../engines/playback/PlaybackEngine'
 import { usePianoStore } from '../stores/usePianoStore'
@@ -29,6 +31,8 @@ export const playbackEngine = new PlaybackEngine({
   noteOff: (midi, source) => pianoController.noteOff(midi, source),
 })
 
+export const metronomeEngine = new MetronomeEngine(createWebAudioMetronomePort())
+
 /** Explicit initialisation from UI (e.g. "Enable sound" button). */
 export function initializeAudio(): Promise<void> {
   return audioEngine.initialize()
@@ -47,6 +51,7 @@ if (import.meta.env.DEV && typeof window !== 'undefined') {
 
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
+    metronomeEngine.dispose()
     playbackEngine.dispose()
     pianoController.releaseAll()
     audioEngine.dispose()
