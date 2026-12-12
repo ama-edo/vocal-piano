@@ -11,9 +11,9 @@ import type {
 import { TONICS } from '../../types/music'
 import { midiToFrequency } from './frequency'
 import { pitchClassInterval, signedPitchClassDistance } from './interval'
-import { getPitchClass, pitchClassToMidi } from './midi'
+import { getPitchClass, isValidMidi, pitchClassToMidi } from './midi'
 import { getOctavePosition, MAX_REFERENCE_OCTAVE, MIN_REFERENCE_OCTAVE, snapReferenceDo } from './octave'
-import { buildSpelledScale, getScaleAccidentalSum, spellTonic } from './scale'
+import { buildSpelledScale, getScaleAccidentalSum, SCALE_INTERVALS, spellTonic } from './scale'
 import { getSolfege } from './solfege'
 import {
   createSpelledNote,
@@ -184,4 +184,37 @@ export function getReferenceDoOptions(
     options.push({ midi, octave, label: formatSpelledMidi(midi, key.doNote) })
   }
   return options
+}
+
+export interface DegreeToMidiOptions {
+  /** Semitone alteration relative to the diatonic degree (-1 flat, 0 natural, +1 sharp). */
+  alteration?: number
+  /** Octave shift relative to the key's reference Do. */
+  octaveOffset?: number
+}
+
+/**
+ * Converts a movable-Do number-notation degree (1–7) into a canonical MIDI
+ * pitch using the resolved key. Keeps scale interval calculations inside the
+ * Music Theory Engine so NotationEngine / SongEngine never duplicate them.
+ */
+export function degreeToMidi(
+  degree: number,
+  key: ResolvedKey,
+  options: DegreeToMidiOptions = {},
+): number {
+  if (!Number.isInteger(degree) || degree < 1 || degree > 7) {
+    throw new RangeError(`Invalid scale degree: ${degree}`)
+  }
+  const alteration = options.alteration ?? 0
+  const octaveOffset = options.octaveOffset ?? 0
+  const intervals =
+    key.solfegeConvention === 'do-based'
+      ? SCALE_INTERVALS['natural-minor']
+      : SCALE_INTERVALS.major
+  const midi = key.referenceDoMidi + intervals[degree - 1] + alteration + octaveOffset * 12
+  if (!isValidMidi(midi)) {
+    throw new RangeError(`Resulting MIDI pitch ${midi} is out of valid 0–127 range`)
+  }
+  return midi
 }
