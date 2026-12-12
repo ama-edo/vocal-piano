@@ -367,10 +367,10 @@ The initial product is successful when:
 
 ## 12. Current Development Status
 
-**Current Phase:** Phase 2 — Music Theory Engine
+**Current Phase:** Phase 3 — Customization & Practice (Milestone 3.1 Completed)
 
-**Status:** Phase 2 Completed (Pending Review before Phase 3)
+**Status:** In Progress — Ready for Milestone 3.2 (Keyboard Mapping Customization)
 
 **Backend:** Not required
 
-**Primary Development Priority:** Core piano engine and movable-Do music theory engine are complete; ready for Phase 2 review before moving to Phase 3 (Customization & Practice).
+**Primary Development Priority:** Phase 3.1 settings architecture, data models, validation, and versioned storage layer are complete; proceed incrementally through Milestones 3.2–3.7.

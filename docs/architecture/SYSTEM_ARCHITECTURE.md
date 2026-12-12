@@ -1,4 +1,4 @@
-# System Architecture (Phases 1–2)
+# System Architecture (Phases 1–3.1)
 
 ## Overview
 
@@ -24,10 +24,16 @@ The application separates audio playback, input handling, state management, and 
 ### 3. Runtime Singletons (`src/runtime/pianoRuntime.ts`)
 - Instantiates `audioEngine` and `pianoController` once at module load so React re-renders never recreate the `Tone.Sampler`. Disposes cleanly on Vite HMR.
 
-### 4. State Management (`src/stores/`)
+### 4. Storage & Validation Layer (`src/services/`)
+- `settingsStorage.ts`: Versioned `localStorage` envelope (`readVersionedStorage`, `writeVersionedStorage`, `removeStorageKey`) with migration hooks, plus sanitizers and validators for `MusicKeyConfig`, `PianoRangeConfig`, `DisplayConfig`, and `KeyboardConfig` (including duplicate-assignment detection and supported key-code filtering).
+- `practicePresetStorage.ts`: Versioned persistence and sanitization for `PracticePreset[]`.
+
+### 5. State Management (`src/stores/`)
 - `usePianoStore.ts`: Visible octave range (`startOctave`, `octaveCount`), visual `activeNotes` set, `volume`, and mirrored `audioStatus`/`audioError`. Contains no audio scheduling logic and is not persisted.
-- `useMusicStore.ts`: Music configuration (`tonic`, `scaleType`, `minorSolfegeConvention`, `referenceDoMidi`, `accidentalPreference`), persisted to `localStorage` (`vocal-piano:music-settings`) with validation via `sanitizeMusicSettings`.
-- `useSettingsStore.ts`: Basic display toggles (`showNoteLabels`, `showSolfegeLabels`, `showKeyboardHints`).
+- `useMusicStore.ts`: Music configuration (`tonic`, `scaleType`, `minorSolfegeConvention`, `referenceDoMidi`, `accidentalPreference`), persisted to `localStorage` (`vocal-piano:music-settings`) using `sanitizeMusicKeyConfig`.
+- `useKeyboardStore.ts`: Physical keyboard mapping state with validation, duplicate replacement reporting, unassign, and reset actions.
+- `useSettingsStore.ts`: Display customization (`labelDisplayMode`: `'both' | 'note' | 'solfege' | 'none'`, `showKeyboardHints`) kept in sync with `showNoteLabels` / `showSolfegeLabels`.
+- `usePracticePresetStore.ts`: CRUD state for `PracticePreset[]` (`createPreset`, `updatePreset`, `deletePreset`, `setPresets`).
 
 ### 5. Hooks & UI (`src/hooks/`, `src/components/`)
 - `useAudioEngine.ts`: Mirrors engine state into `usePianoStore`, pushes volume updates to `audioEngine`, and preloads Tone.js.

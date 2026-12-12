@@ -1,8 +1,6 @@
-/**
- * Maps `KeyboardEvent.code` (physical key position, layout independent)
- * to MIDI note numbers.
- */
-export type KeyboardMapping = Readonly<Record<string, number>>
+import type { KeyboardMapping } from '../../types/keyboard'
+
+export type { KeyboardMapping } from '../../types/keyboard'
 
 /**
  * Temporary default mapping (Phase 1 brief §7): A row = white keys,

@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { DEFAULT_MUSIC_KEY_CONFIG } from '../engines/music/key'
 import { isValidMidi } from '../engines/music/midi'
+import { sanitizeMusicKeyConfig, STORAGE_KEYS } from '../services/settingsStorage'
 import type {
   AccidentalPreference,
   MinorSolfegeConvention,
@@ -9,14 +10,8 @@ import type {
   ScaleType,
   Tonic,
 } from '../types/music'
-import {
-  ACCIDENTAL_PREFERENCES,
-  MINOR_SOLFEGE_CONVENTIONS,
-  SCALE_TYPES,
-  TONICS,
-} from '../types/music'
 
-export const MUSIC_SETTINGS_STORAGE_KEY = 'vocal-piano:music-settings'
+export const MUSIC_SETTINGS_STORAGE_KEY = STORAGE_KEYS.music
 
 /** Configuration only — calculations live in the Music Engine. */
 export interface MusicSettings {
@@ -44,32 +39,9 @@ export const DEFAULT_MUSIC_SETTINGS: MusicSettings = {
   accidentalPreference: DEFAULT_MUSIC_KEY_CONFIG.accidentalPreference,
 }
 
-function oneOf<T extends string>(values: readonly T[], value: unknown, fallback: T): T {
-  return values.includes(value as T) ? (value as T) : fallback
-}
-
 /** Validates persisted data so corrupt/old localStorage never breaks the app. */
 export function sanitizeMusicSettings(value: unknown): MusicSettings {
-  const data = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>
-  const d = DEFAULT_MUSIC_SETTINGS
-  return {
-    tonic: oneOf(TONICS, data.tonic, d.tonic),
-    scaleType: oneOf(SCALE_TYPES, data.scaleType, d.scaleType),
-    minorSolfegeConvention: oneOf(
-      MINOR_SOLFEGE_CONVENTIONS,
-      data.minorSolfegeConvention,
-      d.minorSolfegeConvention,
-    ),
-    referenceDoMidi:
-      typeof data.referenceDoMidi === 'number' && isValidMidi(data.referenceDoMidi)
-        ? data.referenceDoMidi
-        : d.referenceDoMidi,
-    accidentalPreference: oneOf(
-      ACCIDENTAL_PREFERENCES,
-      data.accidentalPreference,
-      d.accidentalPreference,
-    ),
-  }
+  return sanitizeMusicKeyConfig(value)
 }
 
 export const useMusicStore = create<MusicSettingsState>()(
