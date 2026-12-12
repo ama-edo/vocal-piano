@@ -6,7 +6,7 @@ import { useKeyboardStore } from './stores/useKeyboardStore'
 import { DEFAULT_MUSIC_SETTINGS, MUSIC_SETTINGS_STORAGE_KEY, useMusicStore } from './stores/useMusicStore'
 import { usePianoStore } from './stores/usePianoStore'
 import { useSettingsStore } from './stores/useSettingsStore'
-import { latestFakeSampler } from './test/fakeSampler'
+import { createdFakeSamplers, latestFakeSampler } from './test/fakeSampler'
 
 const initialPianoState = usePianoStore.getState()
 const initialSettingsState = useSettingsStore.getState()
@@ -179,16 +179,32 @@ describe('App (piano UI)', () => {
     expect(sampler.volumeDb).toBe(-Infinity)
   })
 
-  it('octave controls change the visible range', () => {
+  it('octave controls change the visible range without recreating audio or shifting MIDI', async () => {
     render(<App />)
+    const sampler = await enableSound()
+    expect(createdFakeSamplers).toHaveLength(1)
+
     fireEvent.click(screen.getByRole('button', { name: /shift range up/i }))
     expect(screen.getByTestId('range-label')).toHaveTextContent('C4–C7')
     expect(screen.queryByRole('button', { name: 'C3' })).not.toBeInTheDocument()
 
-    fireEvent.change(screen.getByLabelText('Number of octaves'), { target: { value: '1' } })
+    // Invalid range (highest <= lowest) is rejected
+    fireEvent.change(screen.getByLabelText('Highest octave'), { target: { value: '4' } })
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    expect(screen.getByTestId('range-label')).toHaveTextContent('C4–C7')
+
+    // Valid range C4–C5 renders 13 keys and keeps C4 at MIDI 60
+    fireEvent.change(screen.getByLabelText('Highest octave'), { target: { value: '5' } })
     expect(screen.getByTestId('range-label')).toHaveTextContent('C4–C5')
     expect(screen.getAllByRole('button', { pressed: false }).filter((el) => el.dataset.note))
       .toHaveLength(13)
+
+    const c4 = getKey('C4')
+    expect(c4).toHaveAttribute('data-midi', '60')
+    fireEvent.pointerDown(c4, { pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1 })
+    expect(sampler.callsOf('triggerAttack')).toEqual([['C4', 0.8]])
+    // AudioEngine sampler was never recreated
+    expect(createdFakeSamplers).toHaveLength(1)
   })
 
   it('settings toggle note labels, solfege and keyboard hints', () => {

@@ -1,11 +1,17 @@
 import { create } from 'zustand'
 import { DEFAULT_VOLUME } from '../engines/audio/AudioEngine'
+import {
+  DEFAULT_PIANO_RANGE_CONFIG,
+  isValidPianoRangeConfig,
+} from '../services/settingsStorage'
 import type { AudioState, AudioStatus } from '../types/audio'
 import type { PianoRange } from '../types/piano'
+import type { PianoRangeConfig } from '../types/settings'
 import { clampOctaveRange, createOctaveRange } from '../utils/pianoLayout'
 
-export const DEFAULT_START_OCTAVE = 3
-export const DEFAULT_OCTAVE_COUNT = 3 // C3–C6
+export const DEFAULT_START_OCTAVE = DEFAULT_PIANO_RANGE_CONFIG.startOctave
+export const DEFAULT_OCTAVE_COUNT =
+  DEFAULT_PIANO_RANGE_CONFIG.endOctave - DEFAULT_PIANO_RANGE_CONFIG.startOctave // C3–C6
 
 export interface PianoState {
   startOctave: number
@@ -22,6 +28,9 @@ export interface PianoState {
   setVolume(volume: number): void
   setStartOctave(startOctave: number): void
   setOctaveCount(octaveCount: number): void
+  /** Sets the visible range when valid (C1–C8, endOctave > startOctave); returns false if rejected. */
+  setPianoRange(range: PianoRangeConfig): boolean
+  resetPianoRange(): void
   shiftOctave(delta: number): void
   setAudioState(state: AudioState): void
 }
@@ -53,11 +62,35 @@ export const usePianoStore = create<PianoState>()((set) => ({
   setOctaveCount: (octaveCount) =>
     set((state) => clampOctaveRange(state.startOctave, octaveCount)),
 
+  setPianoRange: (range) => {
+    if (!isValidPianoRangeConfig(range)) return false
+    set({
+      startOctave: range.startOctave,
+      octaveCount: range.endOctave - range.startOctave,
+    })
+    return true
+  },
+
+  resetPianoRange: () =>
+    set({
+      startOctave: DEFAULT_START_OCTAVE,
+      octaveCount: DEFAULT_OCTAVE_COUNT,
+    }),
+
   shiftOctave: (delta) =>
     set((state) => clampOctaveRange(state.startOctave + delta, state.octaveCount)),
 
   setAudioState: ({ status, error }) => set({ audioStatus: status, audioError: error }),
 }))
+
+export function toPianoRangeConfig(
+  state: Pick<PianoState, 'startOctave' | 'octaveCount'>,
+): PianoRangeConfig {
+  return {
+    startOctave: state.startOctave,
+    endOctave: state.startOctave + state.octaveCount,
+  }
+}
 
 /** Derived visible range. Returns a new object: select primitives in components. */
 export function selectPianoRange(state: Pick<PianoState, 'startOctave' | 'octaveCount'>): PianoRange {

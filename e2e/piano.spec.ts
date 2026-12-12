@@ -211,3 +211,23 @@ test('custom keyboard mapping plays the reassigned note and resets to default', 
   expect(await activeNotes(page)).toEqual(['C4'])
   await page.keyboard.up('a')
 })
+
+test('octave range controls update visible keys and keep audio accurate', async ({ page }) => {
+  await enableSound(page)
+
+  // Narrow range to C4–C5 (13 keys)
+  await page.getByLabel('Lowest octave').selectOption('4')
+  await page.getByLabel('Highest octave').selectOption('5')
+  await expect(page.getByTestId('range-label')).toHaveText('C4–C5')
+  await expect(page.getByTestId('piano-keyboard').getByRole('button')).toHaveCount(13)
+
+  // Invalid range (highest <= lowest) is rejected
+  await page.getByLabel('Highest octave').selectOption('3')
+  await expect(page.getByTestId('range-label')).toHaveText('C4–C5')
+
+  // Audio remains ready and C4 still plays MIDI 60
+  await expect(page.getByTestId('audio-status').first()).toHaveAttribute('data-status', 'ready')
+  await page.keyboard.down('a')
+  expect(await activeNotes(page)).toEqual(['C4'])
+  await page.keyboard.up('a')
+})
