@@ -16,6 +16,7 @@ playwright-report
 
 # Editor directories and files
 .vscode/*
+docs/
 !.vscode/extensions.json
 .idea
 .DS_Store
