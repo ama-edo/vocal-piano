@@ -4,6 +4,7 @@ import { createWebAudioMetronomePort } from '../engines/metronome/MetronomeAudio
 import { MetronomeEngine } from '../engines/metronome/MetronomeEngine'
 import { PianoController } from '../engines/piano/PianoController'
 import { PlaybackEngine } from '../engines/playback/PlaybackEngine'
+import { VocalPitchEngine } from '../engines/vocal/VocalPitchEngine'
 import { usePianoStore } from '../stores/usePianoStore'
 
 /**
@@ -33,6 +34,8 @@ export const playbackEngine = new PlaybackEngine({
 
 export const metronomeEngine = new MetronomeEngine(createWebAudioMetronomePort())
 
+export const vocalPitchEngine = new VocalPitchEngine()
+
 /** Explicit initialisation from UI (e.g. "Enable sound" button). */
 export function initializeAudio(): Promise<void> {
   return audioEngine.initialize()
@@ -51,6 +54,7 @@ if (import.meta.env.DEV && typeof window !== 'undefined') {
 
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
+    vocalPitchEngine.dispose()
     metronomeEngine.dispose()
     playbackEngine.dispose()
     pianoController.releaseAll()

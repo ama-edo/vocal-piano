@@ -1,9 +1,11 @@
-import { Timer, Volume1, Volume2, VolumeX } from 'lucide-react'
+import { Mic, Timer, Volume1, Volume2, VolumeX } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useMetronomeEngine } from '../../hooks/useMetronomeEngine'
+import { useVocalPitchEngine } from '../../hooks/useVocalPitchEngine'
 import { usePianoStore } from '../../stores/usePianoStore'
 import { MetronomeControls } from '../metronome/MetronomeControls'
 import { PianoRangeSettings } from '../settings/PianoRangeSettings'
+import { VocalPitchMonitor } from '../vocal/VocalPitchMonitor'
 import { PianoStatus } from './PianoStatus'
 
 function VolumeIcon({ volume }: { volume: number }) {
@@ -16,7 +18,9 @@ export function PianoControls() {
   const volume = usePianoStore((state) => state.volume)
   const setVolume = usePianoStore((state) => state.setVolume)
   const metronome = useMetronomeEngine()
+  const vocal = useVocalPitchEngine()
   const [showMetronome, setShowMetronome] = useState(false)
+  const [showVocalMonitor, setShowVocalMonitor] = useState(false)
   const volumeId = useId()
 
   const percent = Math.round(volume * 100)
@@ -62,10 +66,28 @@ export function PianoControls() {
           <span>{metronome.bpm} BPM</span>
         </button>
 
+        <button
+          type="button"
+          onClick={() => setShowVocalMonitor((open) => !open)}
+          aria-expanded={showVocalMonitor}
+          aria-label="Toggle vocal pitch monitor"
+          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+            vocal.status === 'listening'
+              ? 'bg-rose-500/20 text-rose-300 ring-1 ring-rose-400/40'
+              : showVocalMonitor
+                ? 'bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/40'
+                : 'bg-slate-800 text-slate-300 ring-1 ring-white/10 hover:bg-slate-700'
+          }`}
+        >
+          <Mic className="size-4" aria-hidden />
+          <span>Pitch</span>
+        </button>
+
         <PianoStatus />
       </div>
 
       {showMetronome && <MetronomeControls />}
+      {showVocalMonitor && <VocalPitchMonitor />}
     </div>
   )
 }
