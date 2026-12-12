@@ -9,7 +9,7 @@
 - **Rationale:** Keeps audio logic independent of React, prevents touching `AudioContext` before user interaction, code-splits Tone.js (~340 kB) into its own chunk, and allows fast deterministic unit tests in jsdom via `FakeSamplerDriver`.
 
 ## TD-003: Multi-Source Input Tracking via `ActiveNoteTracker`
-- **Decision:** Tag every note press with an `InputSourceId` (`keyboard:<code >` or `pointer:<pointerId>`).
+- **Decision:** Tag every note press with an `InputSourceId` (`keyboard:<code>` or `pointer:<pointerId>`).
 - **Rationale:** Allows simultaneous multi-touch chords, mouse + keyboard overlap on the same key, and safe release of individual pointers without duplicate audio triggers or stuck notes.
 
 ## TD-004: Unified Pointer Events & Glissando Support
@@ -23,3 +23,19 @@
 ## TD-006: `KeyboardEvent.code` Mapping
 - **Decision:** Map physical key codes (`KeyA`..`KeyK`, `KeyW`, `KeyE`, `KeyT`, `KeyY`, `KeyU`) rather than `event.key`.
 - **Rationale:** Remains consistent regardless of Shift/Caps Lock or OS keyboard layout while ignoring modifier shortcuts (`Ctrl`/`Meta`/`Alt`) and editable input fields.
+
+## TD-007: Key-Aware Theoretical Note Spelling (`auto` / `sharp` / `flat`)
+- **Decision:** Spell every diatonic scale with one unique letter per degree (`A–G`) and choose enharmonic tonic spellings in `auto` mode by minimizing accidentals (e.g., `Db` Major over `C#` Major; `C#` Minor over `Db` Minor). Chromatic notes follow the key signature direction in `auto` mode (with `Bb`/`Te` in C Major) or the user's explicit `#`/`b` preference while avoiding double accidentals when a simpler spelling exists.
+- **Rationale:** Matches standard music theory and choir/vocal sheet music conventions rather than blindly showing sharps for every accidental.
+
+## TD-008: Explicit Separation of Major, La-based Minor, and Do-based Minor Solfege
+- **Decision:** Major keys always use movable Do on the tonic (`Do Re Mi Fa Sol La Si`). Natural minor keys expose a dedicated `minorSolfegeConvention` setting (`la-based`: `La Ti Do Re Mi Fa Sol` with `Do` on the relative major tonic; `do-based`: `Do Re Me Fa Sol Le Te` with `Do` on the minor tonic).
+- **Rationale:** Prevents treating the two minor solfege systems as interchangeable and preserves the distinction between natural 7th (`Si` in major, `Ti` in minor) and raised 5th (`Si` in minor).
+
+## TD-009: Structural Octave Notation (`SolfegeLabel`) & Reference Do Snapping
+- **Decision:** Store octave distance as an integer (`Math.floor((midi - referenceDoMidi) / 12)`) and render dots above/below structurally in `SolfegeLabel.tsx` instead of Unicode combining marks. When tonic or minor convention changes, `snapReferenceDo` keeps the same scientific octave on the new `Do` pitch class.
+- **Rationale:** Ensures crisp cross-platform rendering for multiple octave distances (`±1`, `±2`, `±3`) and avoids jarring octave jumps when switching keys.
+
+## TD-010: Audio-Independent Pitch Translation (`midiToAudioNote`)
+- **Decision:** Keep `PianoController` calling `midiToAudioNote(midi)` (always sharp-spelled for Tone.js) instead of the Music Engine's key-aware spelling.
+- **Rationale:** Guarantees that changing tonic, scale, or spelling preference updates only visual labels and never alters the physical audio pitch.

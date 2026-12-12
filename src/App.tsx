@@ -1,5 +1,6 @@
 import { AppHeader } from './components/layout/AppHeader'
 import { AppLayout } from './components/layout/AppLayout'
+import { MusicSettings } from './components/music/MusicSettings'
 import { PianoControls } from './components/piano/PianoControls'
 import { PianoKeyboard } from './components/piano/PianoKeyboard'
 import { useAudioEngine } from './hooks/useAudioEngine'
@@ -11,6 +12,7 @@ export default function App() {
 
   return (
     <AppLayout header={<AppHeader />} footer={<PianoControls />}>
+      <MusicSettings />
       <div className="w-full max-w-6xl">
         <PianoKeyboard />
       </div>

@@ -2,7 +2,7 @@
 
 Local-first virtual piano web application for vocal practice, pitch recognition, scale study, and choir rehearsal.
 
-> **Current Status:** Phase 1 — Core Piano Engine (completed, awaiting review before Phase 2).
+> **Current Status:** Phase 2 — Music Theory Engine (completed, awaiting review before Phase 3).
 
 ## Tech Stack
 
@@ -49,5 +49,7 @@ Piano samples in `public/audio/piano/` are from the **Salamander Grand Piano** b
 
 - [`docs/MASTER_PROJECT_BRIEF.md`](docs/MASTER_PROJECT_BRIEF.md)
 - [`docs/phases/PHASE_1_CORE_PIANO_ENGINE.md`](docs/phases/PHASE_1_CORE_PIANO_ENGINE.md)
+- [`docs/phases/PHASE_2_MUSIC_THEORY.md`](docs/phases/PHASE_2_MUSIC_THEORY.md)
 - [`docs/architecture/SYSTEM_ARCHITECTURE.md`](docs/architecture/SYSTEM_ARCHITECTURE.md)
+- [`docs/architecture/MUSIC_ENGINE_DESIGN.md`](docs/architecture/MUSIC_ENGINE_DESIGN.md)
 - [`docs/decisions/TECHNICAL_DECISIONS.md`](docs/decisions/TECHNICAL_DECISIONS.md)

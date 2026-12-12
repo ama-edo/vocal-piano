@@ -1,5 +1,5 @@
 import type { PianoKeyData, PianoRange } from '../types/piano'
-import { isBlackKey, isValidMidi, midiToNoteName, octaveStartMidi } from './midi'
+import { isBlackKey, isValidMidi, midiToNoteName, octaveStartMidi } from '../engines/music/midi'
 
 /** Lowest/highest octave boundaries the UI allows (C1 … C8, covered by samples). */
 export const MIN_START_OCTAVE = 1

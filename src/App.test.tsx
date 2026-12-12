@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import App from './App'
 import { audioEngine, pianoController } from './runtime/pianoRuntime'
+import { DEFAULT_MUSIC_SETTINGS, MUSIC_SETTINGS_STORAGE_KEY, useMusicStore } from './stores/useMusicStore'
 import { usePianoStore } from './stores/usePianoStore'
 import { useSettingsStore } from './stores/useSettingsStore'
 import { latestFakeSampler } from './test/fakeSampler'
@@ -29,8 +30,10 @@ async function enableSound() {
 
 describe('App (piano UI)', () => {
   beforeEach(() => {
+    localStorage.clear()
     usePianoStore.setState({ ...initialPianoState, activeNotes: new Set() }, true)
     useSettingsStore.setState(initialSettingsState, true)
+    useMusicStore.setState(DEFAULT_MUSIC_SETTINGS)
   })
 
   afterEach(() => {
@@ -185,13 +188,124 @@ describe('App (piano UI)', () => {
       .toHaveLength(13)
   })
 
-  it('settings toggle note labels and keyboard hints', () => {
+  it('settings toggle note labels, solfege and keyboard hints', () => {
     render(<App />)
-    expect(getKey('D4')).toHaveTextContent('D4')
+    const d4 = getKey('D4')
+    expect(d4).toHaveTextContent('D')
+    expect(d4).toHaveTextContent('Re')
+    expect(d4).toHaveTextContent('S')
+
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     fireEvent.click(screen.getByLabelText('Show note names'))
+    fireEvent.click(screen.getByLabelText('Show solfege'))
     fireEvent.click(screen.getByLabelText('Show keyboard keys'))
-    expect(getKey('D4')).not.toHaveTextContent('D4')
-    expect(getKey('D4')).not.toHaveTextContent('S')
+    expect(d4).toHaveTextContent('')
+  })
+})
+
+describe('App (music theory integration)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    usePianoStore.setState({ ...initialPianoState, activeNotes: new Set() }, true)
+    useSettingsStore.setState(initialSettingsState, true)
+    useMusicStore.setState(DEFAULT_MUSIC_SETTINGS)
+  })
+
+  afterEach(() => {
+    pianoController.releaseAll()
+    audioEngine.dispose()
+  })
+
+  it('changing tonic updates piano labels and scale summary', () => {
+    render(<App />)
+    expect(getKey('C4')).toHaveAttribute('data-solfege', 'Do')
+
+    fireEvent.change(screen.getByLabelText('Key'), { target: { value: 'G' } })
+    expect(screen.getByTestId('key-name')).toHaveTextContent('G Major')
+    expect(getKey('G4')).toHaveAttribute('data-solfege', 'Do')
+    expect(getKey('B4')).toHaveAttribute('data-solfege', 'Mi')
+    expect(getKey('F#4')).toHaveAttribute('data-solfege', 'Si')
+  })
+
+  it('changing scale and minor solfege convention updates solfege interpretation', () => {
+    render(<App />)
+    fireEvent.change(screen.getByLabelText('Key'), { target: { value: 'A' } })
+    fireEvent.click(screen.getByRole('radio', { name: 'Minor' }))
+
+    expect(screen.getByTestId('key-name')).toHaveTextContent('A Natural Minor')
+    // Default minor convention is La-based: A = La, C = Do.
+    expect(getKey('A4')).toHaveAttribute('data-solfege', 'La')
+    expect(getKey('C5')).toHaveAttribute('data-solfege', 'Do')
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Do-based' }))
+    expect(getKey('A4')).toHaveAttribute('data-solfege', 'Do')
+    expect(getKey('C5')).toHaveAttribute('data-solfege', 'Me')
+  })
+
+  it('changing reference Do updates octave notation without changing solfege', () => {
+    render(<App />)
+    fireEvent.change(screen.getByLabelText('Key'), { target: { value: 'G' } })
+    expect(getKey('G4')).toHaveAttribute('data-octave-position', '0')
+    expect(getKey('G3')).toHaveAttribute('data-octave-position', '-1')
+    expect(getKey('G5')).toHaveAttribute('data-octave-position', '1')
+
+    // Change reference Do to G3 (MIDI 55)
+    fireEvent.change(screen.getByLabelText('Reference Do'), { target: { value: '55' } })
+    expect(getKey('G3')).toHaveAttribute('data-octave-position', '0')
+    expect(getKey('G4')).toHaveAttribute('data-octave-position', '1')
+    expect(getKey('G5')).toHaveAttribute('data-octave-position', '2')
+    expect(getKey('G4')).toHaveAttribute('data-solfege', 'Do')
+  })
+
+  it('changing accidental preference updates note spelling and chromatic solfege', () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('radio', { name: '♭' }))
+    const db4 = getKey('Db4')
+    expect(db4).toHaveAttribute('data-midi', '61')
+    expect(db4).toHaveAttribute('data-solfege', 'Ra')
+    expect(db4).toHaveTextContent('Db')
+
+    fireEvent.click(screen.getByRole('radio', { name: '♯' }))
+    const cs4 = getKey('C#4')
+    expect(cs4).toHaveAttribute('data-midi', '61')
+    expect(cs4).toHaveAttribute('data-solfege', 'Di')
+    expect(cs4).toHaveTextContent('C#')
+  })
+
+  it('audio playback remains unchanged when music configuration changes', async () => {
+    render(<App />)
+    const sampler = await enableSound()
+
+    // Change tonic to G, accidental preference to flat, scale to minor.
+    fireEvent.change(screen.getByLabelText('Key'), { target: { value: 'G' } })
+    fireEvent.click(screen.getByRole('radio', { name: '♭' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Minor' }))
+
+    // Physical key W (MIDI 61) and clicking the MIDI 61 key both play C#4 on the sampler.
+    const key61 = getKey('Db4')
+    expect(key61).toHaveAttribute('data-midi', '61')
+    fireEvent.pointerDown(key61, { pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1 })
+    expect(sampler.callsOf('triggerAttack')).toEqual([['C#4', 0.8]])
+    fireEvent.pointerUp(key61, { pointerId: 1, pointerType: 'mouse' })
+    expect(sampler.callsOf('triggerRelease')).toEqual([['C#4']])
+  })
+
+  it('persists music settings to localStorage without persisting active notes', () => {
+    render(<App />)
+    fireEvent.change(screen.getByLabelText('Key'), { target: { value: 'D' } })
+    fireEvent.click(screen.getByRole('radio', { name: 'Minor' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Do-based' }))
+
+    const raw = localStorage.getItem(MUSIC_SETTINGS_STORAGE_KEY)
+    expect(raw).not.toBeNull()
+    const parsed = JSON.parse(raw!)
+    expect(parsed.state).toEqual({
+      tonic: 'D',
+      scaleType: 'natural-minor',
+      minorSolfegeConvention: 'do-based',
+      referenceDoMidi: 60,
+      accidentalPreference: 'auto',
+    })
+    expect(parsed.state).not.toHaveProperty('activeNotes')
   })
 })

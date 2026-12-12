@@ -1,6 +1,6 @@
 import type { AudioState } from '../../types/audio'
 import type { InputSourceId } from '../../types/piano'
-import { midiToNoteName } from '../../utils/midi'
+import { midiToAudioNote } from '../audio/audioNote'
 import { DEFAULT_VELOCITY } from '../audio/AudioEngine'
 import { ActiveNoteTracker } from '../keyboard/ActiveNoteTracker'
 
@@ -47,7 +47,7 @@ export class PianoController {
 
     const { status } = this.audio.getState()
     if (status === 'ready') {
-      this.audio.playNote(midiToNoteName(midi), this.velocity)
+      this.audio.playNote(midiToAudioNote(midi), this.velocity)
     } else if (status === 'idle' && this.autoInitialize) {
       void this.audio.initialize()
     }
@@ -56,14 +56,14 @@ export class PianoController {
   noteOff(midi: number, source: InputSourceId): void {
     if (!this.tracker.release(midi, source)) return
     this.onActiveChange(midi, false)
-    this.audio.releaseNote(midiToNoteName(midi))
+    this.audio.releaseNote(midiToAudioNote(midi))
   }
 
   /** Releases everything held by one source (e.g. a lifted finger). */
   releaseSource(source: InputSourceId): void {
     for (const midi of this.tracker.releaseSource(source)) {
       this.onActiveChange(midi, false)
-      this.audio.releaseNote(midiToNoteName(midi))
+      this.audio.releaseNote(midiToAudioNote(midi))
     }
   }
 

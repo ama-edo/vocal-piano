@@ -8,8 +8,10 @@ function SettingsMenu() {
   const menuId = useId()
   const containerRef = useRef<HTMLDivElement>(null)
   const showNoteLabels = useSettingsStore((state) => state.showNoteLabels)
+  const showSolfegeLabels = useSettingsStore((state) => state.showSolfegeLabels)
   const showKeyboardHints = useSettingsStore((state) => state.showKeyboardHints)
   const setShowNoteLabels = useSettingsStore((state) => state.setShowNoteLabels)
+  const setShowSolfegeLabels = useSettingsStore((state) => state.setShowSolfegeLabels)
   const setShowKeyboardHints = useSettingsStore((state) => state.setShowKeyboardHints)
 
   useEffect(() => {
@@ -53,6 +55,15 @@ function SettingsMenu() {
               type="checkbox"
               checked={showNoteLabels}
               onChange={(event) => setShowNoteLabels(event.target.checked)}
+              className="size-4 accent-sky-400"
+            />
+          </label>
+          <label className="flex cursor-pointer items-center justify-between gap-3">
+            <span>Show solfege</span>
+            <input
+              type="checkbox"
+              checked={showSolfegeLabels}
+              onChange={(event) => setShowSolfegeLabels(event.target.checked)}
               className="size-4 accent-sky-400"
             />
           </label>

@@ -143,3 +143,41 @@ test('layout does not overflow the viewport', async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0)
   await expect(page.getByTestId('piano-keyboard')).toBeVisible()
 })
+
+test('music settings update piano labels dynamically and persist across reload', async ({
+  page,
+}) => {
+  await enableSound(page)
+
+  // Switch to G Major
+  await page.getByLabel('Key', { exact: true }).selectOption('G')
+  await expect(page.getByTestId('key-name')).toHaveText('G Major')
+  await expect(page.getByRole('button', { name: 'G4', exact: true })).toHaveAttribute(
+    'data-solfege',
+    'Do',
+  )
+  await expect(page.getByRole('button', { name: 'F#4', exact: true })).toHaveAttribute(
+    'data-solfege',
+    'Si',
+  )
+
+  // Change reference Do to G3 (MIDI 55) → G4 becomes higher octave (+1)
+  await page.getByLabel('Reference Do').selectOption('55')
+  await expect(page.getByRole('button', { name: 'G4', exact: true })).toHaveAttribute(
+    'data-octave-position',
+    '1',
+  )
+
+  // Audio playback still triggers the physical MIDI pitch (KeyA = C4)
+  await page.keyboard.down('a')
+  expect(await activeNotes(page)).toEqual(['C4'])
+  await page.keyboard.up('a')
+
+  // Reloading preserves music settings from localStorage
+  await page.reload()
+  await expect(page.getByTestId('key-name')).toHaveText('G Major')
+  await expect(page.getByRole('button', { name: 'G4', exact: true })).toHaveAttribute(
+    'data-octave-position',
+    '1',
+  )
+})

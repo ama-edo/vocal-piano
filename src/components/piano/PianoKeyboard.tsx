@@ -1,6 +1,8 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
+import { getPianoKeyMusicInfo } from '../../engines/music/key'
 import { DEFAULT_KEYBOARD_MAPPING, getKeyboardHints } from '../../engines/keyboard/keyboardMapping'
 import { usePianoPointerInput } from '../../hooks/usePianoInput'
+import { useResolvedKey } from '../../hooks/useResolvedKey'
 import { usePianoStore } from '../../stores/usePianoStore'
 import { useSettingsStore } from '../../stores/useSettingsStore'
 import { buildPianoKeys, countWhiteKeys, createOctaveRange } from '../../utils/pianoLayout'
@@ -14,6 +16,7 @@ export function PianoKeyboard() {
   const startOctave = usePianoStore((state) => state.startOctave)
   const octaveCount = usePianoStore((state) => state.octaveCount)
   const showNoteLabels = useSettingsStore((state) => state.showNoteLabels)
+  const showSolfegeLabels = useSettingsStore((state) => state.showSolfegeLabels)
   const showKeyboardHints = useSettingsStore((state) => state.showKeyboardHints)
   const handlers = usePianoPointerInput()
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -23,6 +26,12 @@ export function PianoKeyboard() {
     [startOctave, octaveCount],
   )
   const whiteKeyCount = useMemo(() => countWhiteKeys(keys), [keys])
+  const resolvedKey = useResolvedKey()
+  // Labels only: changing the key never rebuilds keys or changes their MIDI pitch.
+  const musicInfo = useMemo(
+    () => new Map(keys.map((key) => [key.midi, getPianoKeyMusicInfo(key.midi, resolvedKey)])),
+    [keys, resolvedKey],
+  )
   const whiteKeys = keys.filter((key) => !key.isBlack)
   const blackKeys = keys.filter((key) => key.isBlack)
 
@@ -41,8 +50,10 @@ export function PianoKeyboard() {
     <PianoKey
       key={key.midi}
       keyData={key}
+      musicInfo={musicInfo.get(key.midi)!}
       whiteKeyCount={whiteKeyCount}
       showNoteLabel={showNoteLabels}
+      showSolfegeLabel={showSolfegeLabels}
       keyboardHint={showKeyboardHints ? KEYBOARD_HINTS.get(key.midi) : undefined}
       handlers={handlers}
     />
