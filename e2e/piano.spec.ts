@@ -320,3 +320,28 @@ test('practice presets can be created, persisted across reload, applied, renamed
   await page.getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Sunday Choir — G Major' })).toHaveCount(0)
 })
+
+test('song library creates SATB tracks with number notation and persists across reload', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Song library' }).click()
+  await page.getByRole('button', { name: /new song/i }).click()
+  await page.getByLabel('New song title').fill('Choir Anthem')
+  await page.getByRole('button', { name: 'Create song' }).click()
+
+  // Enter Soprano notation
+  await page.getByLabel('Number notation').fill('1 2 3 4 | 5 - - - |')
+  await expect(page.getByTestId('notation-summary')).toHaveText('5 notes · 8 beats · 2 bars')
+
+  // Switch to Bass and enter independent notation
+  await page.getByRole('tab', { name: /bass/i }).click()
+  await page.getByLabel('Number notation').fill('1 - 5 - |')
+  await expect(page.getByTestId('notation-summary')).toHaveText('2 notes · 4 beats · 1 bars')
+
+  // Reload and confirm song + SATB tracks survived localStorage persistence
+  await page.reload()
+  await page.getByRole('button', { name: 'Song library' }).click()
+  await expect(page.getByRole('heading', { name: 'Choir Anthem' })).toBeVisible()
+  await page.getByRole('button', { name: 'Edit song Choir Anthem' }).click()
+  await expect(page.getByLabel('Number notation')).toHaveValue('1 2 3 4 | 5 - - - |')
+})

@@ -1,10 +1,11 @@
-import { Bookmark, Keyboard, Piano, Settings } from 'lucide-react'
+import { Bookmark, Keyboard, Music, Piano, Settings } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useKeyboardStore } from '../../stores/useKeyboardStore'
 import { PianoStatus } from '../piano/PianoStatus'
 import { PracticePresetList } from '../practice/PracticePresetList'
 import { DisplaySettings } from '../settings/DisplaySettings'
 import { KeyboardMappingSettings } from '../settings/KeyboardMappingSettings'
+import { SongLibrary } from '../songs/SongLibrary'
 
 function SettingsMenu() {
   const [open, setOpen] = useState(false)
@@ -54,7 +55,7 @@ function SettingsMenu() {
 }
 
 export function AppHeader() {
-  const [activeModal, setActiveModal] = useState<'keyboard' | 'presets' | null>(null)
+  const [activeModal, setActiveModal] = useState<'keyboard' | 'presets' | 'songs' | null>(null)
 
   useEffect(() => {
     if (!activeModal) return
@@ -80,6 +81,15 @@ export function AppHeader() {
         </div>
         <div className="flex items-center gap-2">
           <PianoStatus compact />
+          <button
+            type="button"
+            onClick={() => setActiveModal('songs')}
+            className="rounded-full p-2 text-slate-300 hover:bg-white/10"
+            aria-label="Song library"
+            title="Song library & SATB tracks"
+          >
+            <Music className="size-5" aria-hidden />
+          </button>
           <button
             type="button"
             onClick={() => setActiveModal('presets')}
@@ -127,6 +137,20 @@ export function AppHeader() {
           }}
         >
           <PracticePresetList onClose={() => setActiveModal(null)} />
+        </div>
+      )}
+
+      {activeModal === 'songs' && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Song library"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setActiveModal(null)
+          }}
+        >
+          <SongLibrary onClose={() => setActiveModal(null)} />
         </div>
       )}
     </>
