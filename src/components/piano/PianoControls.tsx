@@ -1,9 +1,11 @@
-import { Mic, Timer, Volume1, Volume2, VolumeX } from 'lucide-react'
+import { Circle, Mic, Timer, Volume1, Volume2, VolumeX } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useMetronomeEngine } from '../../hooks/useMetronomeEngine'
+import { usePianoRecording } from '../../hooks/useRecordingEngine'
 import { useVocalPitchEngine } from '../../hooks/useVocalPitchEngine'
 import { usePianoStore } from '../../stores/usePianoStore'
 import { MetronomeControls } from '../metronome/MetronomeControls'
+import { RecordingControls } from '../recording/RecordingControls'
 import { PianoRangeSettings } from '../settings/PianoRangeSettings'
 import { VocalPitchMonitor } from '../vocal/VocalPitchMonitor'
 import { PianoStatus } from './PianoStatus'
@@ -19,8 +21,10 @@ export function PianoControls() {
   const setVolume = usePianoStore((state) => state.setVolume)
   const metronome = useMetronomeEngine()
   const vocal = useVocalPitchEngine()
+  const recording = usePianoRecording()
   const [showMetronome, setShowMetronome] = useState(false)
   const [showVocalMonitor, setShowVocalMonitor] = useState(false)
+  const [showRecorder, setShowRecorder] = useState(false)
   const volumeId = useId()
 
   const percent = Math.round(volume * 100)
@@ -83,11 +87,29 @@ export function PianoControls() {
           <span>Pitch</span>
         </button>
 
+        <button
+          type="button"
+          onClick={() => setShowRecorder((open) => !open)}
+          aria-expanded={showRecorder}
+          aria-label="Toggle piano recorder"
+          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+            recording.status === 'recording'
+              ? 'bg-rose-500/25 text-rose-200 ring-1 ring-rose-400/60'
+              : showRecorder
+                ? 'bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/40'
+                : 'bg-slate-800 text-slate-300 ring-1 ring-white/10 hover:bg-slate-700'
+          }`}
+        >
+          <Circle className="size-3.5 fill-current" aria-hidden />
+          <span>Rec</span>
+        </button>
+
         <PianoStatus />
       </div>
 
       {showMetronome && <MetronomeControls />}
       {showVocalMonitor && <VocalPitchMonitor />}
+      {showRecorder && <RecordingControls />}
     </div>
   )
 }

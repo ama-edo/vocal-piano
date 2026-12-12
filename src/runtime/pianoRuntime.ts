@@ -4,6 +4,8 @@ import { createWebAudioMetronomePort } from '../engines/metronome/MetronomeAudio
 import { MetronomeEngine } from '../engines/metronome/MetronomeEngine'
 import { PianoController } from '../engines/piano/PianoController'
 import { PlaybackEngine } from '../engines/playback/PlaybackEngine'
+import { PianoRecordingEngine } from '../engines/recording/PianoRecordingEngine'
+import { RecordingPlaybackEngine } from '../engines/recording/RecordingPlaybackEngine'
 import { VocalPitchEngine } from '../engines/vocal/VocalPitchEngine'
 import { usePianoStore } from '../stores/usePianoStore'
 
@@ -36,6 +38,32 @@ export const metronomeEngine = new MetronomeEngine(createWebAudioMetronomePort()
 
 export const vocalPitchEngine = new VocalPitchEngine()
 
+export const pianoRecordingEngine = new PianoRecordingEngine()
+
+export const recordingPlaybackEngine = new RecordingPlaybackEngine({
+  ensureAudioReady: async () => {
+    if (!audioEngine.isReady()) {
+      await audioEngine.initialize()
+    }
+    return audioEngine.isReady()
+  },
+  noteOn: (midi, source, velocity) => pianoController.noteOn(midi, source, velocity),
+  noteOff: (midi, source) => pianoController.noteOff(midi, source),
+})
+
+// Unified piano input pipeline -> PianoRecordingEngine (user inputs only).
+const unsubscribeRecordingStream = pianoController.subscribeNoteEvents(
+  pianoRecordingEngine.handleNoteEvent,
+)
+
+const handleRecordingWindowBlur = () => {
+  pianoRecordingEngine.handleWindowBlur()
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('blur', handleRecordingWindowBlur)
+}
+
 /** Explicit initialisation from UI (e.g. "Enable sound" button). */
 export function initializeAudio(): Promise<void> {
   return audioEngine.initialize()
@@ -54,6 +82,12 @@ if (import.meta.env.DEV && typeof window !== 'undefined') {
 
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
+    unsubscribeRecordingStream()
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('blur', handleRecordingWindowBlur)
+    }
+    recordingPlaybackEngine.dispose()
+    pianoRecordingEngine.dispose()
     vocalPitchEngine.dispose()
     metronomeEngine.dispose()
     playbackEngine.dispose()

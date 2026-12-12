@@ -2,7 +2,7 @@
 
 Local-first virtual piano web application for vocal practice, pitch recognition, scale study, and choir rehearsal.
 
-> **Current Status:** Phase 4 — Advanced Vocal Practice (completed, awaiting review before Phase 5).
+> **Current Status:** Phase 4 — Advanced Vocal Practice (in progress; Milestone 4.10 — Piano Recording & Vocal Accompaniment is pending implementation).
 
 ## Tech Stack
 
@@ -51,7 +51,7 @@ Piano samples in `public/audio/piano/` are from the **Salamander Grand Piano** b
 - [`docs/phases/PHASE_1_CORE_PIANO_ENGINE.md`](docs/phases/PHASE_1_CORE_PIANO_ENGINE.md)
 - [`docs/phases/PHASE_2_MUSIC_THEORY.md`](docs/phases/PHASE_2_MUSIC_THEORY.md)
 - [`docs/phases/PHASE_3_CUSTOMIZATION.md`](docs/phases/PHASE_3_CUSTOMIZATION.md)
-- [`docs/phases/PHASE_4_VOCAL_PRACTICE.md`](docs/phases/PHASE_4_VOCAL_PRACTICE.md)
+- [`docs/phases/PHASE_4_VOCAL_PRACTICE.md`](docs/phases/PHASE_4_VOCAL_PRACTICE.md) — includes pending Milestone 4.10 (MIDI piano recording and vocal accompaniment)
 - [`docs/architecture/SYSTEM_ARCHITECTURE.md`](docs/architecture/SYSTEM_ARCHITECTURE.md)
 - [`docs/architecture/MUSIC_ENGINE_DESIGN.md`](docs/architecture/MUSIC_ENGINE_DESIGN.md)
 - [`docs/decisions/TECHNICAL_DECISIONS.md`](docs/decisions/TECHNICAL_DECISIONS.md)

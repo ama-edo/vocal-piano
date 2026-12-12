@@ -28,6 +28,7 @@ export const STORAGE_KEYS = {
   presets: 'vocal-piano:practice-presets',
   songs: 'vocal-piano:songs',
   earTraining: 'vocal-piano:ear-training-stats',
+  recordings: 'vocal-piano:recordings',
 } as const
 
 export interface VersionedStorageEnvelope<T> {

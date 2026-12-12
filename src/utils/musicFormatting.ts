@@ -24,3 +24,11 @@ export function describeMusicInfo(info: PianoKeyMusicInfo): string {
   const chromatic = info.isDiatonic ? '' : ', chromatic'
   return `${info.solfege}, ${describeOctavePosition(info.octavePosition)}${chromatic}`
 }
+
+/** Formats milliseconds as MM:SS.t, e.g. 4250 → "00:04.3". */
+export function formatDurationMs(ms: number): string {
+  const totalSeconds = Math.max(0, ms) / 1000
+  const mins = Math.floor(totalSeconds / 60)
+  const secs = totalSeconds % 60
+  return `${String(mins).padStart(2, '0')}:${secs.toFixed(1).padStart(4, '0')}`
+}

@@ -385,3 +385,32 @@ test('ear training records interval and chord scores and persists across reload'
   await page.getByRole('radio', { name: 'Chord Training' }).click()
   await expect(page.getByTestId('chord-score')).toContainText('/1')
 })
+
+test('piano recording captures MIDI, persists across reload, and opens in vocal practice mode', async ({
+  page,
+}) => {
+  await enableSound(page)
+
+  // Open Rec bar, start recording, play C4 + E4 chord via keyboard, stop, and save
+  await page.getByRole('button', { name: 'Toggle piano recorder' }).click()
+  await page.getByRole('button', { name: 'Start recording' }).click()
+  await expect(page.getByTestId('recording-status')).toHaveText('Recording')
+
+  await page.keyboard.down('d')
+  await page.waitForTimeout(150)
+  await page.keyboard.up('d')
+
+  await page.getByRole('button', { name: 'Stop recording' }).click()
+  await page.getByLabel('Recording name').fill('My Accompaniment')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+
+  // Reload and verify saved recording opens in Vocal Practice Mode with target display
+  await page.reload()
+  await page.getByRole('button', { name: 'Piano recordings' }).click()
+  await expect(page.getByRole('heading', { name: 'My Accompaniment' })).toBeVisible()
+  await page.getByRole('button', { name: 'Practice recording My Accompaniment' }).click()
+
+  await expect(page.getByTestId('vocal-practice-mode')).toBeVisible()
+  await expect(page.getByTestId('recording-timeline')).toBeVisible()
+  await expect(page.getByTestId('target-note-name')).toHaveText('E4')
+})
