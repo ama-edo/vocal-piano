@@ -345,3 +345,43 @@ test('song library creates SATB tracks with number notation and persists across 
   await page.getByRole('button', { name: 'Edit song Choir Anthem' }).click()
   await expect(page.getByLabel('Number notation')).toHaveValue('1 2 3 4 | 5 - - - |')
 })
+
+test('metronome and vocal pitch monitor bars toggle cleanly and follow piano target', async ({
+  page,
+}) => {
+  // Open Metronome bar and change meter to 3/4
+  await page.getByRole('button', { name: 'Toggle metronome' }).click()
+  await expect(page.getByTestId('metronome-controls')).toBeVisible()
+  await page.getByLabel('Metronome time signature').selectOption('3/4')
+  await expect(page.getByTestId('metronome-beats').locator('span')).toHaveCount(3)
+
+  // Open Vocal Pitch Monitor bar and verify target note follows pressed piano key (E4 = MIDI 64)
+  await page.getByRole('button', { name: 'Toggle vocal pitch monitor' }).click()
+  await expect(page.getByTestId('vocal-pitch-monitor')).toBeVisible()
+  await expect(page.getByTestId('vocal-pitch-feedback')).toBeVisible()
+
+  await page.keyboard.down('d') // E4 = MIDI 64
+  await page.keyboard.up('d')
+  await expect(page.getByLabel('Target note', { exact: true })).toHaveValue('64')
+})
+
+test('ear training records interval and chord scores and persists across reload', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Ear training' }).click()
+  await expect(page.getByTestId('interval-training')).toBeVisible()
+  await page.getByRole('button', { name: /perfect 5th/i }).click()
+  await expect(page.getByTestId('interval-feedback')).toBeVisible()
+
+  await page.getByRole('radio', { name: 'Chord Training' }).click()
+  await page.getByRole('button', { name: 'Major', exact: true }).click()
+  await expect(page.getByTestId('chord-feedback')).toBeVisible()
+  await page.getByRole('button', { name: 'Done' }).click()
+
+  // Reload and verify scores persisted
+  await page.reload()
+  await page.getByRole('button', { name: 'Ear training' }).click()
+  await expect(page.getByTestId('interval-score')).toContainText('/1')
+  await page.getByRole('radio', { name: 'Chord Training' }).click()
+  await expect(page.getByTestId('chord-score')).toContainText('/1')
+})
