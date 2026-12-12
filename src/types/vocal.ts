@@ -26,3 +26,17 @@ export interface VocalPitchSnapshot {
   /** Root-mean-square signal amplitude in [0, 1]. */
   rms: number
 }
+
+export type VocalPitchStatus = 'flat' | 'in-tune' | 'sharp' | 'no-signal'
+
+/** Comparison between detected vocal pitch and expected target pitch (Phase 4 §8). */
+export interface VocalPitchFeedback {
+  targetMidi: number
+  detectedMidi: number | null
+  /** Signed cents difference relative to targetMidi (negative = flat, positive = sharp). */
+  centsDifference: number | null
+  status: VocalPitchStatus
+  confidence: number
+  /** True when a reading was present but rejected for low confidence. */
+  isUnreliable: boolean
+}

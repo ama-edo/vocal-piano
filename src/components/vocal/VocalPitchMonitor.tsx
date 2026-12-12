@@ -1,11 +1,14 @@
 import { AlertTriangle, Mic, MicOff } from 'lucide-react'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { getPianoKeyMusicInfo } from '../../engines/music/key'
+import { DEFAULT_PITCH_TOLERANCE_CENTS } from '../../engines/vocal/pitchFeedback'
 import { useResolvedKey } from '../../hooks/useResolvedKey'
 import { useVocalPitchEngine } from '../../hooks/useVocalPitchEngine'
-import { vocalPitchEngine } from '../../runtime/pianoRuntime'
+import { audioEngine, pianoController, vocalPitchEngine } from '../../runtime/pianoRuntime'
+import { usePianoStore } from '../../stores/usePianoStore'
 import type { MicrophoneStatus } from '../../types/vocal'
 import { SolfegeLabel } from '../music/SolfegeLabel'
+import { VocalPitchFeedback } from './VocalPitchFeedback'
 
 const STATUS_LABELS: Readonly<Record<MicrophoneStatus, string>> = {
   idle: 'Mic off',
@@ -24,13 +27,49 @@ const STATUS_LABELS: Readonly<Record<MicrophoneStatus, string>> = {
 export function VocalPitchMonitor() {
   const snapshot = useVocalPitchEngine()
   const resolvedKey = useResolvedKey()
+  const [targetMidi, setTargetMidi] = useState<number>(resolvedKey.referenceDoMidi)
+  const [toleranceCents, setToleranceCents] = useState<number>(DEFAULT_PITCH_TOLERANCE_CENTS)
+  const [autoTarget, setAutoTarget] = useState<boolean>(true)
+  const refNoteTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // Release microphone resources automatically when the monitor is hidden/unmounted.
+  // Auto-follow the most recently pressed piano key as the vocal target.
+  useEffect(() => {
+    if (!autoTarget) return
+    return usePianoStore.subscribe((state, prev) => {
+      for (const midi of state.activeNotes) {
+        if (!prev.activeNotes.has(midi) && midi >= 36 && midi <= 84) {
+          setTargetMidi(midi)
+          break
+        }
+      }
+    })
+  }, [autoTarget])
+
+  // Release microphone resources & reference tone automatically on unmount.
   useEffect(() => {
     return () => {
       vocalPitchEngine.stop()
+      if (refNoteTimer.current !== null) {
+        clearTimeout(refNoteTimer.current)
+      }
+      pianoController.releaseSource('vocal:target')
     }
   }, [])
+
+  const handlePlayTarget = async (midi: number) => {
+    if (!audioEngine.isReady()) {
+      await audioEngine.initialize()
+    }
+    if (refNoteTimer.current !== null) {
+      clearTimeout(refNoteTimer.current)
+    }
+    pianoController.releaseSource('vocal:target')
+    pianoController.noteOn(midi, 'vocal:target', 0.8)
+    refNoteTimer.current = setTimeout(() => {
+      pianoController.noteOff(midi, 'vocal:target')
+      refNoteTimer.current = null
+    }, 700)
+  }
 
   const musicInfo = useMemo(
     () => (snapshot.result ? getPianoKeyMusicInfo(snapshot.result.midi, resolvedKey) : null),
@@ -55,9 +94,10 @@ export function VocalPitchMonitor() {
     <section
       aria-label="Vocal pitch monitor"
       data-testid="vocal-pitch-monitor"
-      className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 rounded-xl bg-slate-900/75 px-4 py-2.5 text-xs text-slate-200 ring-1 ring-white/10"
+      className="flex flex-col gap-2.5 rounded-xl bg-slate-900/75 px-4 py-2.5 text-xs text-slate-200 ring-1 ring-white/10"
     >
-      <div className="flex items-center gap-2.5">
+      <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+        <div className="flex items-center gap-2.5">
         <button
           type="button"
           onClick={handleToggle}
@@ -132,6 +172,21 @@ export function VocalPitchMonitor() {
           {isListening ? 'Sing a steady note…' : 'Start microphone to detect vocal pitch.'}
         </span>
       )}
+      </div>
+
+      <VocalPitchFeedback
+        targetMidi={targetMidi}
+        detected={snapshot.result}
+        toleranceCents={toleranceCents}
+        autoTarget={autoTarget}
+        onTargetChange={(midi) => {
+          setAutoTarget(false)
+          setTargetMidi(midi)
+        }}
+        onToleranceChange={setToleranceCents}
+        onAutoTargetChange={setAutoTarget}
+        onPlayTarget={(midi) => void handlePlayTarget(midi)}
+      />
     </section>
   )
 }
