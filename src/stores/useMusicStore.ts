@@ -28,6 +28,7 @@ export interface MusicSettingsState extends MusicSettings {
   setMinorSolfegeConvention(convention: MinorSolfegeConvention): void
   setReferenceDo(midi: number): void
   setAccidentalPreference(preference: AccidentalPreference): void
+  setMusicConfig(config: MusicKeyConfig): void
   resetMusicSettings(): void
 }
 
@@ -55,6 +56,7 @@ export const useMusicStore = create<MusicSettingsState>()(
         if (isValidMidi(referenceDoMidi)) set({ referenceDoMidi })
       },
       setAccidentalPreference: (accidentalPreference) => set({ accidentalPreference }),
+      setMusicConfig: (config) => set(sanitizeMusicKeyConfig(config)),
       resetMusicSettings: () => set({ ...DEFAULT_MUSIC_SETTINGS }),
     }),
     {

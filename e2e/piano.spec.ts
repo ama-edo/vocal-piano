@@ -280,3 +280,43 @@ test('keyboard mapping, piano range, and display settings persist across reload'
   expect(await activeNotes(page)).toEqual(['C4'])
   await page.keyboard.up('z')
 })
+
+test('practice presets can be created, persisted across reload, applied, renamed, and deleted', async ({
+  page,
+}) => {
+  // Configure G Major, C2–C5, Solfege only
+  await page.getByLabel('Key', { exact: true }).selectOption('G')
+  await page.getByLabel('Lowest octave').selectOption('2')
+  await page.getByLabel('Highest octave').selectOption('5')
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('radio', { name: 'Solfege' }).click()
+  await page.keyboard.press('Escape')
+
+  // Save as preset and reset all settings back to defaults
+  await page.getByRole('button', { name: 'Practice presets' }).click()
+  await page.getByRole('button', { name: /save current settings/i }).click()
+  await page.getByLabel('Preset name').fill('Choir Practice — G Major')
+  await page.getByRole('button', { name: 'Save preset' }).click()
+  await page.getByRole('button', { name: /reset all settings/i }).click()
+  await page.getByRole('button', { name: 'Done' }).click()
+
+  await expect(page.getByTestId('key-name')).toHaveText('C Major')
+  await expect(page.getByTestId('range-label')).toHaveText('C3–C6')
+
+  // Reload: preset persists and applying it restores all settings
+  await page.reload()
+  await page.getByRole('button', { name: 'Practice presets' }).click()
+  await page.getByRole('button', { name: 'Apply preset Choir Practice — G Major' }).click()
+  await expect(page.getByTestId('key-name')).toHaveText('G Major')
+  await expect(page.getByTestId('range-label')).toHaveText('C2–C5')
+
+  // Rename and delete
+  await page.getByRole('button', { name: 'Rename preset Choir Practice — G Major' }).click()
+  await page.getByLabel('Preset name').fill('Sunday Choir — G Major')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByRole('heading', { name: 'Sunday Choir — G Major' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Delete preset Sunday Choir — G Major' }).click()
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Sunday Choir — G Major' })).toHaveCount(0)
+})

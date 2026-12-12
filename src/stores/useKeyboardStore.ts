@@ -68,7 +68,19 @@ export const useKeyboardStore = create<KeyboardStoreState>()((set, get) => ({
       return { mapping: Object.fromEntries(entries) }
     }),
 
-  setMapping: (mapping) => set({ mapping: sanitizeKeyboardMapping(mapping) }),
+  setMapping: (mapping) =>
+    set((state) => {
+      const next = sanitizeKeyboardMapping(mapping)
+      const currentKeys = Object.keys(state.mapping)
+      const nextKeys = Object.keys(next)
+      if (
+        currentKeys.length === nextKeys.length &&
+        nextKeys.every((code) => state.mapping[code] === next[code])
+      ) {
+        return state
+      }
+      return { mapping: next }
+    }),
 
   setCapturingKey: (isCapturingKey) => set({ isCapturingKey }),
 

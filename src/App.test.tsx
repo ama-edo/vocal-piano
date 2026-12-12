@@ -6,6 +6,7 @@ import { STORAGE_KEYS } from './services/settingsStorage'
 import { useKeyboardStore } from './stores/useKeyboardStore'
 import { DEFAULT_MUSIC_SETTINGS, MUSIC_SETTINGS_STORAGE_KEY, useMusicStore } from './stores/useMusicStore'
 import { usePianoStore } from './stores/usePianoStore'
+import { usePracticePresetStore } from './stores/usePracticePresetStore'
 import { useSettingsStore } from './stores/useSettingsStore'
 import { createdFakeSamplers, latestFakeSampler } from './test/fakeSampler'
 
@@ -38,6 +39,7 @@ describe('App (piano UI)', () => {
     useMusicStore.setState(DEFAULT_MUSIC_SETTINGS)
     useKeyboardStore.getState().resetMapping()
     useKeyboardStore.getState().setCapturingKey(false)
+    usePracticePresetStore.getState().setPresets([])
   })
 
   afterEach(() => {
@@ -245,6 +247,7 @@ describe('App (music theory integration)', () => {
     useMusicStore.setState(DEFAULT_MUSIC_SETTINGS)
     useKeyboardStore.getState().resetMapping()
     useKeyboardStore.getState().setCapturingKey(false)
+    usePracticePresetStore.getState().setPresets([])
   })
 
   afterEach(() => {
@@ -391,5 +394,33 @@ describe('App (music theory integration)', () => {
     const keyboardRaw = JSON.parse(localStorage.getItem(STORAGE_KEYS.keyboard)!)
     expect(keyboardRaw.data.mapping.KeyZ).toBe(60)
     expect(keyboardRaw.data).not.toHaveProperty('isCapturingKey')
+  })
+
+  it('applying a preset updates all settings without interrupting active audio', async () => {
+    render(<App />)
+    const sampler = await enableSound()
+
+    // Configure G Major + C2–C5, save preset, then reset back to defaults
+    fireEvent.change(screen.getByLabelText('Key'), { target: { value: 'G' } })
+    fireEvent.change(screen.getByLabelText('Lowest octave'), { target: { value: '2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Practice presets' }))
+    fireEvent.click(screen.getByRole('button', { name: /save current settings/i }))
+    fireEvent.change(screen.getByLabelText('Preset name'), { target: { value: 'G Major Choir' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save preset' }))
+    fireEvent.click(screen.getByRole('button', { name: /reset all settings/i }))
+
+    // Hold a note via pointer (C4) while applying the preset
+    const c4 = getKey('C4')
+    fireEvent.pointerDown(c4, { pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1 })
+    expect(sampler.callsOf('triggerAttack')).toEqual([['C4', 0.8]])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Apply preset G Major Choir' }))
+
+    // Settings updated consistently
+    expect(screen.getByTestId('key-name')).toHaveTextContent('G Major')
+    expect(screen.getByTestId('range-label')).toHaveTextContent('C2–C6')
+    // Active audio note was NOT interrupted or released
+    expect(sampler.callsOf('triggerRelease')).toHaveLength(0)
+    expect(sampler.callsOf('releaseAll')).toHaveLength(0)
   })
 })

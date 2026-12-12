@@ -1,7 +1,8 @@
-import { Keyboard, Piano, Settings } from 'lucide-react'
+import { Bookmark, Keyboard, Piano, Settings } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useKeyboardStore } from '../../stores/useKeyboardStore'
 import { PianoStatus } from '../piano/PianoStatus'
+import { PracticePresetList } from '../practice/PracticePresetList'
 import { DisplaySettings } from '../settings/DisplaySettings'
 import { KeyboardMappingSettings } from '../settings/KeyboardMappingSettings'
 
@@ -53,18 +54,18 @@ function SettingsMenu() {
 }
 
 export function AppHeader() {
-  const [keyboardModalOpen, setKeyboardModalOpen] = useState(false)
+  const [activeModal, setActiveModal] = useState<'keyboard' | 'presets' | null>(null)
 
   useEffect(() => {
-    if (!keyboardModalOpen) return
+    if (!activeModal) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !useKeyboardStore.getState().isCapturingKey) {
-        setKeyboardModalOpen(false)
+        setActiveModal(null)
       }
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [keyboardModalOpen])
+  }, [activeModal])
 
   return (
     <>
@@ -81,7 +82,16 @@ export function AppHeader() {
           <PianoStatus compact />
           <button
             type="button"
-            onClick={() => setKeyboardModalOpen(true)}
+            onClick={() => setActiveModal('presets')}
+            className="rounded-full p-2 text-slate-300 hover:bg-white/10"
+            aria-label="Practice presets"
+            title="Practice presets"
+          >
+            <Bookmark className="size-5" aria-hidden />
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveModal('keyboard')}
             className="rounded-full p-2 text-slate-300 hover:bg-white/10"
             aria-label="Keyboard mapping"
             title="Keyboard mapping"
@@ -92,17 +102,31 @@ export function AppHeader() {
         </div>
       </header>
 
-      {keyboardModalOpen && (
+      {activeModal === 'keyboard' && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Keyboard mapping settings"
           className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
           onClick={(event) => {
-            if (event.target === event.currentTarget) setKeyboardModalOpen(false)
+            if (event.target === event.currentTarget) setActiveModal(null)
           }}
         >
-          <KeyboardMappingSettings onClose={() => setKeyboardModalOpen(false)} />
+          <KeyboardMappingSettings onClose={() => setActiveModal(null)} />
+        </div>
+      )}
+
+      {activeModal === 'presets' && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Practice presets"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setActiveModal(null)
+          }}
+        >
+          <PracticePresetList onClose={() => setActiveModal(null)} />
         </div>
       )}
     </>
