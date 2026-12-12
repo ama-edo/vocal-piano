@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import App from './App'
 import { audioEngine, pianoController } from './runtime/pianoRuntime'
+import { STORAGE_KEYS } from './services/settingsStorage'
 import { useKeyboardStore } from './stores/useKeyboardStore'
 import { DEFAULT_MUSIC_SETTINGS, MUSIC_SETTINGS_STORAGE_KEY, useMusicStore } from './stores/useMusicStore'
 import { usePianoStore } from './stores/usePianoStore'
@@ -366,5 +367,29 @@ describe('App (music theory integration)', () => {
     expect(sampler.callsOf('triggerAttack')).toEqual([['C4', 0.8]])
     keyboard('keyUp', 'KeyZ')
     expect(sampler.callsOf('triggerRelease')).toEqual([['C4']])
+  })
+
+  it('persists keyboard, range, and display settings without persisting transient state', () => {
+    render(<App />)
+
+    // Update range, display, and keyboard mapping
+    fireEvent.change(screen.getByLabelText('Lowest octave'), { target: { value: '2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Solfege' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Keyboard mapping' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Change key for C4' }))
+    keyboard('keyDown', 'KeyZ')
+
+    const rangeRaw = JSON.parse(localStorage.getItem(STORAGE_KEYS.pianoRange)!)
+    expect(rangeRaw.data).toEqual({ startOctave: 2, endOctave: 6 })
+    expect(rangeRaw.data).not.toHaveProperty('activeNotes')
+    expect(rangeRaw.data).not.toHaveProperty('audioStatus')
+
+    const displayRaw = JSON.parse(localStorage.getItem(STORAGE_KEYS.display)!)
+    expect(displayRaw.data).toEqual({ labelDisplayMode: 'solfege', showKeyboardHints: true })
+
+    const keyboardRaw = JSON.parse(localStorage.getItem(STORAGE_KEYS.keyboard)!)
+    expect(keyboardRaw.data.mapping.KeyZ).toBe(60)
+    expect(keyboardRaw.data).not.toHaveProperty('isCapturingKey')
   })
 })

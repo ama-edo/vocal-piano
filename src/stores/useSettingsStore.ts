@@ -4,7 +4,9 @@ import {
   displayModeFromFlags,
   displayModeShowsNotes,
   displayModeShowsSolfege,
+  loadDisplayConfig,
   sanitizeDisplayConfig,
+  saveDisplayConfig,
 } from '../services/settingsStorage'
 import type { DisplayConfig, LabelDisplayMode } from '../types/settings'
 
@@ -32,9 +34,11 @@ function flagsForMode(mode: LabelDisplayMode) {
   }
 }
 
+const initialDisplayConfig = loadDisplayConfig()
+
 export const useSettingsStore = create<SettingsState>()((set) => ({
-  ...flagsForMode(DEFAULT_DISPLAY_CONFIG.labelDisplayMode),
-  showKeyboardHints: DEFAULT_DISPLAY_CONFIG.showKeyboardHints,
+  ...flagsForMode(initialDisplayConfig.labelDisplayMode),
+  showKeyboardHints: initialDisplayConfig.showKeyboardHints,
 
   setLabelDisplayMode: (mode) => set(flagsForMode(mode)),
 
@@ -69,3 +73,12 @@ export function toDisplayConfig(
     showKeyboardHints: state.showKeyboardHints,
   }
 }
+
+useSettingsStore.subscribe((state, previous) => {
+  if (
+    state.labelDisplayMode !== previous.labelDisplayMode ||
+    state.showKeyboardHints !== previous.showKeyboardHints
+  ) {
+    saveDisplayConfig(toDisplayConfig(state))
+  }
+})

@@ -250,3 +250,33 @@ test('display settings switch between Both, Note, Solfege and None label modes',
   await page.getByRole('radio', { name: 'None' }).click()
   await expect(d4).toHaveText('')
 })
+
+test('keyboard mapping, piano range, and display settings persist across reload', async ({
+  page,
+}) => {
+  // Change range to C2–C5
+  await page.getByLabel('Lowest octave').selectOption('2')
+  await page.getByLabel('Highest octave').selectOption('5')
+
+  // Change display mode to Solfege only and hide keyboard hints
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('radio', { name: 'Solfege' }).click()
+  await page.getByLabel('Show keyboard keys').uncheck()
+  await page.keyboard.press('Escape')
+
+  // Reassign C4 from A -> Z
+  await page.getByRole('button', { name: 'Keyboard mapping' }).click()
+  await page.getByRole('button', { name: 'Change key for C4' }).click()
+  await page.keyboard.press('z')
+  await page.getByRole('button', { name: 'Done' }).click()
+
+  // Reload and confirm every customized setting survived
+  await page.reload()
+  await expect(page.getByTestId('range-label')).toHaveText('C2–C5')
+  await expect(page.getByRole('button', { name: 'D4', exact: true })).toHaveText('Re')
+
+  await enableSound(page)
+  await page.keyboard.down('z')
+  expect(await activeNotes(page)).toEqual(['C4'])
+  await page.keyboard.up('z')
+})

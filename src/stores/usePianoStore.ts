@@ -3,6 +3,8 @@ import { DEFAULT_VOLUME } from '../engines/audio/AudioEngine'
 import {
   DEFAULT_PIANO_RANGE_CONFIG,
   isValidPianoRangeConfig,
+  loadPianoRangeConfig,
+  savePianoRangeConfig,
 } from '../services/settingsStorage'
 import type { AudioState, AudioStatus } from '../types/audio'
 import type { PianoRange } from '../types/piano'
@@ -35,9 +37,11 @@ export interface PianoState {
   setAudioState(state: AudioState): void
 }
 
+const initialPianoRange = loadPianoRangeConfig()
+
 export const usePianoStore = create<PianoState>()((set) => ({
-  startOctave: DEFAULT_START_OCTAVE,
-  octaveCount: DEFAULT_OCTAVE_COUNT,
+  startOctave: initialPianoRange.startOctave,
+  octaveCount: initialPianoRange.endOctave - initialPianoRange.startOctave,
   activeNotes: new Set<number>(),
   volume: DEFAULT_VOLUME,
   audioStatus: 'idle',
@@ -91,6 +95,13 @@ export function toPianoRangeConfig(
     endOctave: state.startOctave + state.octaveCount,
   }
 }
+
+// Persist only the visible octave range; never persist activeNotes or audioStatus.
+usePianoStore.subscribe((state, previous) => {
+  if (state.startOctave !== previous.startOctave || state.octaveCount !== previous.octaveCount) {
+    savePianoRangeConfig(toPianoRangeConfig(state))
+  }
+})
 
 /** Derived visible range. Returns a new object: select primitives in components. */
 export function selectPianoRange(state: Pick<PianoState, 'startOctave' | 'octaveCount'>): PianoRange {

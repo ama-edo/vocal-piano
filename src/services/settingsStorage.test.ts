@@ -9,13 +9,20 @@ import {
   findDuplicateKeyboardAssignment,
   isSupportedKeyboardCode,
   isValidPianoRangeConfig,
+  loadDisplayConfig,
+  loadKeyboardConfig,
+  loadPianoRangeConfig,
   readVersionedStorage,
   removeStorageKey,
   sanitizeDisplayConfig,
   sanitizeKeyboardConfig,
   sanitizeKeyboardMapping,
   sanitizePianoRangeConfig,
+  saveDisplayConfig,
+  saveKeyboardConfig,
+  savePianoRangeConfig,
   SETTINGS_STORAGE_VERSION,
+  STORAGE_KEYS,
   validateKeyboardAssignment,
   writeVersionedStorage,
 } from './settingsStorage'
@@ -175,5 +182,55 @@ describe('keyboard mapping validation', () => {
       sanitizeKeyboardMapping({ KeyA: 60, Escape: 61, KeyB: 999, KeyC: 'bad' }),
     ).toEqual({ KeyA: 60 })
     expect(sanitizeKeyboardConfig(null)).toEqual({ mapping: DEFAULT_KEYBOARD_MAPPING })
+  })
+})
+
+describe('typed settings persistence and migrations', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('saves and loads keyboard, piano range, and display settings', () => {
+    saveKeyboardConfig({ mapping: { KeyZ: 48 } })
+    savePianoRangeConfig({ startOctave: 2, endOctave: 5 })
+    saveDisplayConfig({ labelDisplayMode: 'solfege', showKeyboardHints: false })
+
+    expect(loadKeyboardConfig()).toEqual({ mapping: { KeyZ: 48 } })
+    expect(loadPianoRangeConfig()).toEqual({ startOctave: 2, endOctave: 5 })
+    expect(loadDisplayConfig()).toEqual({ labelDisplayMode: 'solfege', showKeyboardHints: false })
+  })
+
+  it('falls back to defaults when storage is empty or corrupted', () => {
+    expect(loadKeyboardConfig()).toEqual({ mapping: DEFAULT_KEYBOARD_MAPPING })
+    expect(loadPianoRangeConfig()).toEqual(DEFAULT_PIANO_RANGE_CONFIG)
+    expect(loadDisplayConfig()).toEqual(DEFAULT_DISPLAY_CONFIG)
+
+    localStorage.setItem(STORAGE_KEYS.keyboard, 'corrupt{{{')
+    localStorage.setItem(STORAGE_KEYS.pianoRange, '{"version":1,"data":{"startOctave":7,"endOctave":2}}')
+    localStorage.setItem(STORAGE_KEYS.display, 'null')
+
+    expect(loadKeyboardConfig()).toEqual({ mapping: DEFAULT_KEYBOARD_MAPPING })
+    expect(loadPianoRangeConfig()).toEqual(DEFAULT_PIANO_RANGE_CONFIG)
+    expect(loadDisplayConfig()).toEqual(DEFAULT_DISPLAY_CONFIG)
+  })
+
+  it('migrates legacy unversioned payloads cleanly', () => {
+    // Legacy raw keyboard map
+    localStorage.setItem(STORAGE_KEYS.keyboard, JSON.stringify({ KeyQ: 60 }))
+    expect(loadKeyboardConfig()).toEqual({ mapping: { KeyQ: 60 } })
+
+    // Legacy { startOctave, octaveCount } range
+    localStorage.setItem(
+      STORAGE_KEYS.pianoRange,
+      JSON.stringify({ startOctave: 2, octaveCount: 2 }),
+    )
+    expect(loadPianoRangeConfig()).toEqual({ startOctave: 2, endOctave: 4 })
+
+    // Legacy { showNoteLabels, showSolfegeLabels } display flags
+    localStorage.setItem(
+      STORAGE_KEYS.display,
+      JSON.stringify({ showNoteLabels: true, showSolfegeLabels: false, showKeyboardHints: false }),
+    )
+    expect(loadDisplayConfig()).toEqual({ labelDisplayMode: 'note', showKeyboardHints: false })
   })
 })

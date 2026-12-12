@@ -1,7 +1,9 @@
 import { create } from 'zustand'
 import { DEFAULT_KEYBOARD_MAPPING } from '../engines/keyboard/keyboardMapping'
 import {
+  loadKeyboardConfig,
   sanitizeKeyboardMapping,
+  saveKeyboardConfig,
   validateKeyboardAssignment,
 } from '../services/settingsStorage'
 import type {
@@ -27,7 +29,7 @@ export interface KeyboardStoreState {
 }
 
 export const useKeyboardStore = create<KeyboardStoreState>()((set, get) => ({
-  mapping: { ...DEFAULT_KEYBOARD_MAPPING },
+  mapping: loadKeyboardConfig().mapping,
   isCapturingKey: false,
 
   assignKey: (code, midi) => get().replaceKeyAssignment(null, code, midi),
@@ -72,3 +74,10 @@ export const useKeyboardStore = create<KeyboardStoreState>()((set, get) => ({
 
   resetMapping: () => set({ mapping: { ...DEFAULT_KEYBOARD_MAPPING } }),
 }))
+
+// Persist only the keyboard mapping; never persist transient `isCapturingKey`.
+useKeyboardStore.subscribe((state, previous) => {
+  if (state.mapping !== previous.mapping) {
+    saveKeyboardConfig({ mapping: state.mapping })
+  }
+})

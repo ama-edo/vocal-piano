@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { loadPracticePresets, savePracticePresets } from '../services/practicePresetStorage'
 import {
   sanitizeDisplayConfig,
   sanitizeKeyboardConfig,
@@ -27,7 +28,7 @@ export interface PracticePresetStoreState {
 }
 
 export const usePracticePresetStore = create<PracticePresetStoreState>()((set, get) => ({
-  presets: [],
+  presets: loadPracticePresets(),
 
   createPreset: (input) => {
     const name = input.name.trim()
@@ -85,3 +86,9 @@ export const usePracticePresetStore = create<PracticePresetStoreState>()((set, g
 
   setPresets: (presets) => set({ presets: [...presets] }),
 }))
+
+usePracticePresetStore.subscribe((state, previous) => {
+  if (state.presets !== previous.presets) {
+    savePracticePresets(state.presets)
+  }
+})

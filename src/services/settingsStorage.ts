@@ -282,3 +282,88 @@ export function sanitizeKeyboardConfig(value: unknown): KeyboardConfig {
   }
   return { mapping: sanitizeKeyboardMapping(data.mapping) }
 }
+
+/** Loads keyboard mapping from versioned localStorage; migrates raw maps if version 0. */
+export function loadKeyboardConfig(storage?: Storage): KeyboardConfig {
+  return readVersionedStorage<KeyboardConfig>(STORAGE_KEYS.keyboard, {
+    storage,
+    version: SETTINGS_STORAGE_VERSION,
+    fallback: { mapping: { ...DEFAULT_KEYBOARD_MAPPING } },
+    migrate: (raw, storedVersion) => {
+      if (storedVersion === 0 && typeof raw === 'object' && raw !== null && !('mapping' in raw)) {
+        return { mapping: raw }
+      }
+      return raw
+    },
+    sanitize: sanitizeKeyboardConfig,
+  })
+}
+
+export function saveKeyboardConfig(config: KeyboardConfig, storage?: Storage): boolean {
+  return writeVersionedStorage(STORAGE_KEYS.keyboard, config, SETTINGS_STORAGE_VERSION, storage)
+}
+
+/** Loads visible piano octave range; migrates legacy `{ startOctave, octaveCount }` payloads. */
+export function loadPianoRangeConfig(storage?: Storage): PianoRangeConfig {
+  return readVersionedStorage<PianoRangeConfig>(STORAGE_KEYS.pianoRange, {
+    storage,
+    version: SETTINGS_STORAGE_VERSION,
+    fallback: { ...DEFAULT_PIANO_RANGE_CONFIG },
+    migrate: (raw) => {
+      if (typeof raw === 'object' && raw !== null) {
+        const record = raw as Record<string, unknown>
+        if (
+          typeof record.startOctave === 'number' &&
+          typeof record.octaveCount === 'number' &&
+          typeof record.endOctave !== 'number'
+        ) {
+          return {
+            startOctave: record.startOctave,
+            endOctave: record.startOctave + record.octaveCount,
+          }
+        }
+      }
+      return raw
+    },
+    sanitize: sanitizePianoRangeConfig,
+  })
+}
+
+export function savePianoRangeConfig(config: PianoRangeConfig, storage?: Storage): boolean {
+  return writeVersionedStorage(STORAGE_KEYS.pianoRange, config, SETTINGS_STORAGE_VERSION, storage)
+}
+
+/** Loads display settings; migrates legacy `{ showNoteLabels, showSolfegeLabels }` payloads. */
+export function loadDisplayConfig(storage?: Storage): DisplayConfig {
+  return readVersionedStorage<DisplayConfig>(STORAGE_KEYS.display, {
+    storage,
+    version: SETTINGS_STORAGE_VERSION,
+    fallback: { ...DEFAULT_DISPLAY_CONFIG },
+    migrate: (raw) => {
+      if (typeof raw === 'object' && raw !== null) {
+        const record = raw as Record<string, unknown>
+        if (
+          typeof record.labelDisplayMode !== 'string' &&
+          (typeof record.showNoteLabels === 'boolean' || typeof record.showSolfegeLabels === 'boolean')
+        ) {
+          return {
+            labelDisplayMode: displayModeFromFlags(
+              record.showNoteLabels !== false,
+              record.showSolfegeLabels !== false,
+            ),
+            showKeyboardHints:
+              typeof record.showKeyboardHints === 'boolean'
+                ? record.showKeyboardHints
+                : DEFAULT_DISPLAY_CONFIG.showKeyboardHints,
+          }
+        }
+      }
+      return raw
+    },
+    sanitize: sanitizeDisplayConfig,
+  })
+}
+
+export function saveDisplayConfig(config: DisplayConfig, storage?: Storage): boolean {
+  return writeVersionedStorage(STORAGE_KEYS.display, config, SETTINGS_STORAGE_VERSION, storage)
+}
