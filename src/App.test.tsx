@@ -423,4 +423,17 @@ describe('App (music theory integration)', () => {
     expect(sampler.callsOf('triggerRelease')).toHaveLength(0)
     expect(sampler.callsOf('releaseAll')).toHaveLength(0)
   })
+
+  it('typing inside the preset dialog does not trigger piano notes', async () => {
+    render(<App />)
+    const sampler = await enableSound()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Practice presets' }))
+    fireEvent.click(screen.getByRole('button', { name: /save current settings/i }))
+
+    const nameInput = screen.getByLabelText('Preset name')
+    fireEvent.keyDown(nameInput, { code: 'KeyA' })
+    fireEvent.keyDown(nameInput, { code: 'KeyG' })
+    expect(sampler.callsOf('triggerAttack')).toHaveLength(0)
+  })
 })

@@ -17,8 +17,9 @@ export default function App() {
         <PianoKeyboard />
       </div>
       <p className="px-2 text-center text-xs text-slate-500 sm:text-sm">
-        Click or touch the keys, or use your keyboard: <kbd className="font-mono">A–K</kbd> for
-        white keys and <kbd className="font-mono">W E T Y U</kbd> for black keys (C4–C5).
+        Click or touch the keys, or play with your computer keyboard (default{' '}
+        <kbd className="font-mono">A–K</kbd> / <kbd className="font-mono">W E T Y U</kbd>,
+        customizable from the header).
       </p>
     </AppLayout>
   )
