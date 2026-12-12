@@ -1,6 +1,7 @@
 import { AudioEngine } from '../engines/audio/AudioEngine'
 import { createPianoSampler, startToneContext } from '../engines/audio/PianoSampler'
 import { PianoController } from '../engines/piano/PianoController'
+import { PlaybackEngine } from '../engines/playback/PlaybackEngine'
 import { usePianoStore } from '../stores/usePianoStore'
 
 /**
@@ -15,6 +16,17 @@ export const audioEngine = new AudioEngine({
 export const pianoController = new PianoController({
   audio: audioEngine,
   onActiveChange: (midi, active) => usePianoStore.getState().setNoteActive(midi, active),
+})
+
+export const playbackEngine = new PlaybackEngine({
+  ensureAudioReady: async () => {
+    if (!audioEngine.isReady()) {
+      await audioEngine.initialize()
+    }
+    return audioEngine.isReady()
+  },
+  noteOn: (midi, source, velocity) => pianoController.noteOn(midi, source, velocity),
+  noteOff: (midi, source) => pianoController.noteOff(midi, source),
 })
 
 /** Explicit initialisation from UI (e.g. "Enable sound" button). */
@@ -35,6 +47,7 @@ if (import.meta.env.DEV && typeof window !== 'undefined') {
 
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
+    playbackEngine.dispose()
     pianoController.releaseAll()
     audioEngine.dispose()
   })

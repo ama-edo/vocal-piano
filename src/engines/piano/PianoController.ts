@@ -41,13 +41,13 @@ export class PianoController {
     this.autoInitialize = options.autoInitialize ?? true
   }
 
-  noteOn(midi: number, source: InputSourceId): void {
+  noteOn(midi: number, source: InputSourceId, velocity?: number): void {
     if (!this.tracker.press(midi, source)) return
     this.onActiveChange(midi, true)
 
     const { status } = this.audio.getState()
     if (status === 'ready') {
-      this.audio.playNote(midiToAudioNote(midi), this.velocity)
+      this.audio.playNote(midiToAudioNote(midi), velocity ?? this.velocity)
     } else if (status === 'idle' && this.autoInitialize) {
       void this.audio.initialize()
     }

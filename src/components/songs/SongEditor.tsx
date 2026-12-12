@@ -8,6 +8,7 @@ import { SCALE_TYPES } from '../../types/music'
 import type { BeatUnit, Song } from '../../types/song'
 import { MAX_TEMPO_BPM, MIN_TEMPO_BPM } from '../../types/song'
 import { SATBTrackEditor } from './SATBTrackEditor'
+import { SongPlaybackControls } from './SongPlaybackControls'
 
 export interface SongEditorProps {
   song: Song
@@ -165,6 +166,8 @@ export function SongEditor({ song, onBack }: SongEditorProps) {
           </div>
         </div>
       </div>
+
+      <SongPlaybackControls song={song} />
 
       <SATBTrackEditor song={song} />
     </div>
