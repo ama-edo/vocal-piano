@@ -1,4 +1,4 @@
-import { Bookmark, Keyboard, Music, Piano, Settings } from 'lucide-react'
+import { Bookmark, Headphones, Keyboard, Music, Piano, Settings } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useKeyboardStore } from '../../stores/useKeyboardStore'
 import { PianoStatus } from '../piano/PianoStatus'
@@ -6,6 +6,7 @@ import { PracticePresetList } from '../practice/PracticePresetList'
 import { DisplaySettings } from '../settings/DisplaySettings'
 import { KeyboardMappingSettings } from '../settings/KeyboardMappingSettings'
 import { SongLibrary } from '../songs/SongLibrary'
+import { EarTrainingModal } from '../training/EarTrainingModal'
 
 function SettingsMenu() {
   const [open, setOpen] = useState(false)
@@ -55,7 +56,7 @@ function SettingsMenu() {
 }
 
 export function AppHeader() {
-  const [activeModal, setActiveModal] = useState<'keyboard' | 'presets' | 'songs' | null>(null)
+  const [activeModal, setActiveModal] = useState<'keyboard' | 'presets' | 'songs' | 'training' | null>(null)
 
   useEffect(() => {
     if (!activeModal) return
@@ -89,6 +90,15 @@ export function AppHeader() {
             title="Song library & SATB tracks"
           >
             <Music className="size-5" aria-hidden />
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveModal('training')}
+            className="rounded-full p-2 text-slate-300 hover:bg-white/10"
+            aria-label="Ear training"
+            title="Interval & chord training"
+          >
+            <Headphones className="size-5" aria-hidden />
           </button>
           <button
             type="button"
@@ -151,6 +161,20 @@ export function AppHeader() {
           }}
         >
           <SongLibrary onClose={() => setActiveModal(null)} />
+        </div>
+      )}
+
+      {activeModal === 'training' && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Ear training"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setActiveModal(null)
+          }}
+        >
+          <EarTrainingModal onClose={() => setActiveModal(null)} />
         </div>
       )}
     </>
