@@ -116,6 +116,32 @@ describe('KeyboardEngine', () => {
     key('keydown', 'KeyS')
     expect(onNoteOn).toHaveBeenCalledTimes(1)
   })
+
+  it('setMapping releases held notes and applies the new mapping immediately', () => {
+    key('keydown', 'KeyA')
+    engine.setMapping({ KeyZ: 48 })
+    expect(onNoteOff).toHaveBeenCalledWith(60, 'keyboard:KeyA')
+
+    key('keydown', 'KeyA')
+    key('keydown', 'KeyZ')
+    expect(onNoteOn.mock.calls).toEqual([
+      [60, 'keyboard:KeyA'],
+      [48, 'keyboard:KeyZ'],
+    ])
+  })
+
+  it('setEnabled(false) pauses input and releases held notes', () => {
+    key('keydown', 'KeyA')
+    engine.setEnabled(false)
+    expect(onNoteOff).toHaveBeenCalledWith(60, 'keyboard:KeyA')
+
+    key('keydown', 'KeyS')
+    expect(onNoteOn).toHaveBeenCalledTimes(1)
+
+    engine.setEnabled(true)
+    key('keydown', 'KeyS')
+    expect(onNoteOn).toHaveBeenCalledTimes(2)
+  })
 })
 
 describe('isEditableTarget', () => {

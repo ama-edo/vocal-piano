@@ -1,25 +1,27 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { getPianoKeyMusicInfo } from '../../engines/music/key'
-import { DEFAULT_KEYBOARD_MAPPING, getKeyboardHints } from '../../engines/keyboard/keyboardMapping'
+import { getKeyboardHints } from '../../engines/keyboard/keyboardMapping'
 import { usePianoPointerInput } from '../../hooks/usePianoInput'
 import { useResolvedKey } from '../../hooks/useResolvedKey'
+import { useKeyboardStore } from '../../stores/useKeyboardStore'
 import { usePianoStore } from '../../stores/usePianoStore'
 import { useSettingsStore } from '../../stores/useSettingsStore'
 import { buildPianoKeys, countWhiteKeys, createOctaveRange } from '../../utils/pianoLayout'
 import { PianoKey } from './PianoKey'
 
-const KEYBOARD_HINTS = getKeyboardHints(DEFAULT_KEYBOARD_MAPPING)
 const MIN_WHITE_KEY_WIDTH_PX = 28
 const MIDDLE_C = 60
 
 export function PianoKeyboard() {
   const startOctave = usePianoStore((state) => state.startOctave)
   const octaveCount = usePianoStore((state) => state.octaveCount)
+  const mapping = useKeyboardStore((state) => state.mapping)
   const showNoteLabels = useSettingsStore((state) => state.showNoteLabels)
   const showSolfegeLabels = useSettingsStore((state) => state.showSolfegeLabels)
   const showKeyboardHints = useSettingsStore((state) => state.showKeyboardHints)
   const handlers = usePianoPointerInput()
   const scrollRef = useRef<HTMLDivElement>(null)
+  const keyboardHints = useMemo(() => getKeyboardHints(mapping), [mapping])
 
   const keys = useMemo(
     () => buildPianoKeys(createOctaveRange(startOctave, octaveCount)),
@@ -54,7 +56,7 @@ export function PianoKeyboard() {
       whiteKeyCount={whiteKeyCount}
       showNoteLabel={showNoteLabels}
       showSolfegeLabel={showSolfegeLabels}
-      keyboardHint={showKeyboardHints ? KEYBOARD_HINTS.get(key.midi) : undefined}
+      keyboardHint={showKeyboardHints ? keyboardHints.get(key.midi) : undefined}
       handlers={handlers}
     />
   )

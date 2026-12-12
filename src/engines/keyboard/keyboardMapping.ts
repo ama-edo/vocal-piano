@@ -22,11 +22,25 @@ export const DEFAULT_KEYBOARD_MAPPING: KeyboardMapping = {
   KeyK: 72, // C5
 }
 
-/** Human-readable label for a key code, e.g. "KeyA" → "A". */
+const PUNCTUATION_LABELS: Readonly<Record<string, string>> = {
+  Semicolon: ';',
+  Quote: "'",
+  Comma: ',',
+  Period: '.',
+  Slash: '/',
+  BracketLeft: '[',
+  BracketRight: ']',
+  Minus: '-',
+  Equal: '=',
+  Backquote: '`',
+  Backslash: '\\',
+}
+
+/** Human-readable label for a key code, e.g. "KeyA" → "A", "Semicolon" → ";". */
 export function getKeyLabel(code: string): string {
   if (code.startsWith('Key')) return code.slice(3)
   if (code.startsWith('Digit')) return code.slice(5)
-  return code
+  return PUNCTUATION_LABELS[code] ?? code
 }
 
 /** Inverse lookup used for on-key hints: MIDI → keyboard label. */

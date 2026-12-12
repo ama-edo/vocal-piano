@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import App from './App'
 import { audioEngine, pianoController } from './runtime/pianoRuntime'
+import { useKeyboardStore } from './stores/useKeyboardStore'
 import { DEFAULT_MUSIC_SETTINGS, MUSIC_SETTINGS_STORAGE_KEY, useMusicStore } from './stores/useMusicStore'
 import { usePianoStore } from './stores/usePianoStore'
 import { useSettingsStore } from './stores/useSettingsStore'
@@ -34,6 +35,8 @@ describe('App (piano UI)', () => {
     usePianoStore.setState({ ...initialPianoState, activeNotes: new Set() }, true)
     useSettingsStore.setState(initialSettingsState, true)
     useMusicStore.setState(DEFAULT_MUSIC_SETTINGS)
+    useKeyboardStore.getState().resetMapping()
+    useKeyboardStore.getState().setCapturingKey(false)
   })
 
   afterEach(() => {
@@ -209,6 +212,8 @@ describe('App (music theory integration)', () => {
     usePianoStore.setState({ ...initialPianoState, activeNotes: new Set() }, true)
     useSettingsStore.setState(initialSettingsState, true)
     useMusicStore.setState(DEFAULT_MUSIC_SETTINGS)
+    useKeyboardStore.getState().resetMapping()
+    useKeyboardStore.getState().setCapturingKey(false)
   })
 
   afterEach(() => {
@@ -307,5 +312,29 @@ describe('App (music theory integration)', () => {
       accidentalPreference: 'auto',
     })
     expect(parsed.state).not.toHaveProperty('activeNotes')
+  })
+
+  it('customizing keyboard mapping updates hints and plays the custom MIDI note', async () => {
+    render(<App />)
+    const sampler = await enableSound()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Keyboard mapping' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Change key for C4' }))
+
+    // Pressing Z during capture binds Z -> C4 without triggering audio playback.
+    keyboard('keyDown', 'KeyZ')
+    expect(sampler.callsOf('triggerAttack')).toHaveLength(0)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    expect(getKey('C4')).toHaveTextContent('Z')
+
+    // Old key A no longer triggers C4; new key Z does.
+    keyboard('keyDown', 'KeyA')
+    expect(sampler.callsOf('triggerAttack')).toHaveLength(0)
+
+    keyboard('keyDown', 'KeyZ')
+    expect(sampler.callsOf('triggerAttack')).toEqual([['C4', 0.8]])
+    keyboard('keyUp', 'KeyZ')
+    expect(sampler.callsOf('triggerRelease')).toEqual([['C4']])
   })
 })

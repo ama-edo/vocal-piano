@@ -181,3 +181,33 @@ test('music settings update piano labels dynamically and persist across reload',
     '1',
   )
 })
+
+test('custom keyboard mapping plays the reassigned note and resets to default', async ({
+  page,
+}) => {
+  await enableSound(page)
+
+  await page.getByRole('button', { name: 'Keyboard mapping' }).click()
+  await page.getByRole('button', { name: 'Change key for C4' }).click()
+  await page.keyboard.press('z')
+  await page.getByRole('button', { name: 'Done' }).click()
+
+  // Key Z now triggers C4; old key A does not.
+  await page.keyboard.down('a')
+  expect(await activeNotes(page)).toEqual([])
+  await page.keyboard.up('a')
+
+  await page.keyboard.down('z')
+  expect(await activeNotes(page)).toEqual(['C4'])
+  await page.keyboard.up('z')
+  expect(await activeNotes(page)).toEqual([])
+
+  // Reset restores A -> C4.
+  await page.getByRole('button', { name: 'Keyboard mapping' }).click()
+  await page.getByRole('button', { name: /reset to default/i }).click()
+  await page.getByRole('button', { name: 'Done' }).click()
+
+  await page.keyboard.down('a')
+  expect(await activeNotes(page)).toEqual(['C4'])
+  await page.keyboard.up('a')
+})

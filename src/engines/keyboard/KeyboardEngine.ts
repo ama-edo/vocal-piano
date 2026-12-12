@@ -47,11 +47,27 @@ export function keyboardSourceId(code: string): InputSourceId {
  */
 export class KeyboardEngine {
   private readonly options: KeyboardEngineOptions
+  private mapping: KeyboardMapping
+  private enabled = true
   private readonly heldKeys = new Map<string, number>()
   private attachedTarget: Window | null = null
 
   constructor(options: KeyboardEngineOptions) {
     this.options = options
+    this.mapping = options.mapping
+  }
+
+  /** Replaces the active key mapping, releasing held keys first to prevent stuck notes. */
+  setMapping(mapping: KeyboardMapping): void {
+    this.releaseAll()
+    this.mapping = mapping
+  }
+
+  /** Enables or pauses key listening (e.g. paused while capturing a key binding). */
+  setEnabled(enabled: boolean): void {
+    if (this.enabled === enabled) return
+    this.enabled = enabled
+    if (!enabled) this.releaseAll()
   }
 
   attach(): void {
@@ -88,8 +104,9 @@ export class KeyboardEngine {
   }
 
   private readonly handleKeyDown = (event: KeyboardEvent): void => {
+    if (!this.enabled) return
     if (event.ctrlKey || event.metaKey || event.altKey) return
-    const midi = this.options.mapping[event.code]
+    const midi = this.mapping[event.code]
     if (midi === undefined) return
     if (isEditableTarget(event.target)) return
 

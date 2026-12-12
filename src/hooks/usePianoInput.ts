@@ -1,24 +1,41 @@
-import { useEffect, useMemo, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useMemo, useRef, type PointerEvent as ReactPointerEvent } from 'react'
 import { KeyboardEngine } from '../engines/keyboard/KeyboardEngine'
-import { DEFAULT_KEYBOARD_MAPPING } from '../engines/keyboard/keyboardMapping'
 import { pianoController } from '../runtime/pianoRuntime'
+import { useKeyboardStore } from '../stores/useKeyboardStore'
 import type { InputSourceId } from '../types/piano'
 
 export function pointerSourceId(pointerId: number): InputSourceId {
   return `pointer:${pointerId}`
 }
 
-/** Attaches physical computer-keyboard input for the lifetime of the component. */
+/** Attaches physical computer-keyboard input and syncs live mapping changes. */
 export function useComputerKeyboardInput(): void {
+  const mapping = useKeyboardStore((state) => state.mapping)
+  const isCapturingKey = useKeyboardStore((state) => state.isCapturingKey)
+  const engineRef = useRef<KeyboardEngine | null>(null)
+
   useEffect(() => {
     const engine = new KeyboardEngine({
-      mapping: DEFAULT_KEYBOARD_MAPPING,
+      mapping: useKeyboardStore.getState().mapping,
       onNoteOn: (midi, source) => pianoController.noteOn(midi, source),
       onNoteOff: (midi, source) => pianoController.noteOff(midi, source),
     })
+    engine.setEnabled(!useKeyboardStore.getState().isCapturingKey)
     engine.attach()
-    return () => engine.detach()
+    engineRef.current = engine
+    return () => {
+      engine.detach()
+      engineRef.current = null
+    }
   }, [])
+
+  useEffect(() => {
+    engineRef.current?.setMapping(mapping)
+  }, [mapping])
+
+  useEffect(() => {
+    engineRef.current?.setEnabled(!isCapturingKey)
+  }, [isCapturingKey])
 }
 
 export interface PianoKeyPointerHandlers {

@@ -15,26 +15,39 @@ export type AssignKeyResult =
 
 export interface KeyboardStoreState {
   mapping: KeyboardMapping
+  /** Transient UI flag: pauses piano playback while capturing a new key binding. */
+  isCapturingKey: boolean
   assignKey(code: string, midi: number): AssignKeyResult
+  replaceKeyAssignment(previousCode: string | null, newCode: string, midi: number): AssignKeyResult
   unassignKey(code: string): void
   unassignMidi(midi: number): void
   setMapping(mapping: KeyboardMapping): void
+  setCapturingKey(capturing: boolean): void
   resetMapping(): void
 }
 
 export const useKeyboardStore = create<KeyboardStoreState>()((set, get) => ({
   mapping: { ...DEFAULT_KEYBOARD_MAPPING },
+  isCapturingKey: false,
 
-  assignKey: (code, midi) => {
-    const validation = validateKeyboardAssignment(code, midi)
+  assignKey: (code, midi) => get().replaceKeyAssignment(null, code, midi),
+
+  replaceKeyAssignment: (previousCode, newCode, midi) => {
+    const validation = validateKeyboardAssignment(newCode, midi)
     if (!validation.valid) return { ok: false, reason: validation.reason }
 
     const current = get().mapping
-    const existingMidi = current[code]
+    const existingMidi = current[newCode]
     const replacedMidi =
       existingMidi !== undefined && existingMidi !== midi ? existingMidi : undefined
 
-    set({ mapping: { ...current, [code]: midi } })
+    const next: Record<string, number> = { ...current }
+    if (previousCode && previousCode !== newCode) {
+      delete next[previousCode]
+    }
+    next[newCode] = midi
+
+    set({ mapping: next })
     return replacedMidi !== undefined ? { ok: true, replacedMidi } : { ok: true }
   },
 
@@ -54,6 +67,8 @@ export const useKeyboardStore = create<KeyboardStoreState>()((set, get) => ({
     }),
 
   setMapping: (mapping) => set({ mapping: sanitizeKeyboardMapping(mapping) }),
+
+  setCapturingKey: (isCapturingKey) => set({ isCapturingKey }),
 
   resetMapping: () => set({ mapping: { ...DEFAULT_KEYBOARD_MAPPING } }),
 }))
